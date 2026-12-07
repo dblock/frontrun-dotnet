@@ -1,0 +1,86 @@
+# Design
+
+Frontrun orders and selects tests inside a project's own xUnit v3, NUnit, or MSTest run, so the tests most likely to fail run first. It is not a test runner, a remote service, or a test sharding tool. It ports the design of [frontrun-rb](https://github.com/dblock/frontrun-rb) and [frontrun-js](https://github.com/dblock/frontrun-js). This document records the agreed design; parts of it are not implemented yet.
+
+## Goals
+
+- Run the tests most likely to fail first: tests that cover changed lines, tests in changed test files, and tests that failed recently.
+- Optionally run only those tests with `FRONTRUN_ONLY`, and run every test when a change cannot be connected to tests.
+- Record what the next run needs during normal `dotnet test` runs, with no separate step to build a coverage map.
+
+## Non-goals
+
+These are out of scope for the first version:
+
+- A `dotnet frontrun` tool with `status` and `list` commands. It is planned next.
+- TUnit, .NET Framework test projects, and runtimes older than .NET 10.
+- Comment detection for F# and Visual Basic. Any change in those files counts.
+- Merging data from parallel or sharded runs, and remote data stores.
+- Running tests, splitting them across machines, or replacing the test runner.
+
+## Alternatives
+
+Several .NET tools select tests from a change, and none of them orders tests inside the runner. Each wraps `dotnet test` as a separate command and passes it a filter.
+
+- [dotnet-tia](https://github.com/SebHenn/dotnet-tia) walks a Roslyn reference graph from changed symbols to tests. It records no coverage; its documentation explains that Coverlet and Microsoft.CodeCoverage cannot attribute hits to single tests.
+- [TestDetta](https://github.com/selcukgural/TestDetta) rewrites assemblies with Mono.Cecil and records which methods each test class runs, in a separate `td record` step that runs tests one at a time.
+- [TestTrace](https://github.com/matt-storey/testtrace) compares IL hashes of two builds with a static call graph.
+
+Frontrun records per-test line coverage during normal runs, keeps the project's parallelism, and orders the whole suite, so a normal run with no filter still fails fast.
+
+## Runtime
+
+Test projects must target .NET 10 or newer and use xUnit v3 `>=4.0 <5`, NUnit `>=4.0 <6`, or MSTest `>=4.0 <5`, on VSTest or Microsoft.Testing.Platform. The MSBuild task targets `netstandard2.0`, so that both `dotnet build` and Visual Studio's MSBuild load it.
+
+## Packages
+
+- `Frontrun` holds the framework-neutral runtime, which targets .NET 10, and the MSBuild task and targets that instrument code.
+- `Frontrun.Xunit`, `Frontrun.NUnit`, and `Frontrun.MSTest` each depend on `Frontrun` and on their framework.
+
+Adding a framework package to a test project is the whole setup. Its MSBuild targets generate the assembly attribute that hooks the framework. Setting the MSBuild property `Frontrun` to `false` turns this off.
+
+## Data
+
+Each test project runs in its own process, so each keeps its own data in `<TestProject>/obj/frontrun/`, which the standard .NET `.gitignore` already ignores. CI caches `**/obj/frontrun` between builds.
+
+- `baseline.json` holds the commit the coverage was recorded at, when, the .NET version, the framework, and the data format version.
+- `coverage.json.gz` maps each test to the lines it ran in each file.
+- `history.json` holds each test's results in its last runs and its duration.
+
+A map from another .NET major version or data format is not used.
+
+## Recording
+
+.NET has no per-test line coverage, so Frontrun instruments code itself with [Mono.Cecil](https://github.com/jbevain/cecil).
+
+- After build, the MSBuild task rewrites copies of the project's own assemblies in the test output folder. It puts a probe at each sequence point from the portable PDB and rewrites the PDB, so debugging and stack traces still work. It skips the test assembly itself and NuGet packages.
+- Each test sets an `AsyncLocal` current test, so hits follow `await` and `Task.Run`. A hit on a thread with no current test, such as a timer or a static constructor, belongs to every test running at that moment. A test may get more lines than it ran but never fewer, so that a change never skips a test that runs it.
+- Parallelism stays as the project configures it.
+- Only a full run on a clean working tree saves coverage, and only when every test passed and `HEAD` did not move. A filtered run, a failing run, or a run with `FRONTRUN_ONLY` saves results only.
+
+## Changes
+
+Frontrun diffs the baseline commit against the working tree with `git diff -U0`, including uncommitted and untracked files, and fetches the baseline commit when a shallow clone lacks it. The rules are conservative, so that `FRONTRUN_ONLY` never skips a test that could fail:
+
+- Hunks of only blank lines and C# comments are ignored.
+- A pure insertion maps to the lines on both sides of it.
+- A changed line that no test ran, a new source file, a file that is not C#, and a `full_run` path mean every test is likely. The default `full_run` paths are MSBuild and NuGet files such as `*.csproj`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, and `packages.lock.json`, and test configuration such as `*.runsettings` and `xunit.runner.json`.
+- Renames count as a deleted file and a new file.
+
+Lines that are not executable, such as signatures, attributes, and fields, have no sequence point, so changing them alone means a full run. Constants are inlined into their callers, so coverage cannot tell who uses one.
+
+## Order
+
+Every test falls in one tier:
+
+1. Covers a changed line and failed recently.
+2. Lives in a new or changed test file.
+3. Covers a changed line.
+4. Failed recently.
+5. Everything else.
+
+Within a tier, shorter tests run first, and a CRC-32 of the run's seed and the test's key breaks ties. Frameworks run classes and collections as units, so Frontrun orders each unit by its best test, and tests within it by their own tier. `FRONTRUN_ONLY=likely` runs tiers 1 to 4, and `FRONTRUN_ONLY=affected` runs tiers 1 to 3.
+
+## Libraries
+
+Mono.Cecil is used by the MSBuild task only and is not a runtime dependency of test projects. The runtime uses the .NET base class library for JSON, compression, and CRC-32.

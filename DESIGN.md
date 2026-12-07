@@ -83,4 +83,4 @@ Within a tier, shorter tests run first, and a CRC-32 of the run's seed and the t
 
 ## Libraries
 
-Mono.Cecil is used by the MSBuild task only and is not a runtime dependency of test projects. The runtime uses the .NET base class library for JSON, compression, and CRC-32.
+Mono.Cecil is used by the MSBuild task only and is not a runtime dependency of test projects. The runtime uses the .NET base class library for JSON, compression, and processes. It computes CRC-32 itself, because the base class library has none outside the System.IO.Hashing package.

@@ -10,7 +10,7 @@ Use the .NET SDK from `global.json`, 10.0.100 or newer, and Node.js `26.14.0` fr
 npm ci
 dotnet test
 npm run lint
-dotnet test --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
+dotnet test --coverage --coverage-settings coverage.xml --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
 dotnet pack -c Release -o artifacts/package
 dotnet run scripts/check-package.cs artifacts/package
 ```
@@ -36,7 +36,7 @@ Continuous integration has these conventions:
 
 Tests live in `test/` and use xUnit v3 on Microsoft.Testing.Platform. `test/Frontrun.Tests` covers the framework-neutral runtime.
 
-Add focused behavioral tests for new or fixed behavior, including errors and edge cases, and prefer real `dotnet test` subprocesses and installed-package fixtures over mocks. Aim for coverage close to 100% of runtime code, inspect line and branch coverage with the coverage command above, and report gaps rather than adding trivial assertions or excluding real code. Use `example.com` addresses in fixtures.
+Add focused behavioral tests for new or fixed behavior, including errors and edge cases, and prefer real `dotnet test` subprocesses and installed-package fixtures over mocks. Aim for coverage close to 100% of runtime code, inspect line and branch coverage with the coverage command above, which leaves out generated code through `coverage.xml`, and report gaps rather than adding trivial assertions or excluding real code. Use `example.com` addresses in fixtures.
 
 ## Pull Requests
 

@@ -9,6 +9,8 @@
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
   </ItemGroup>
   <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="Frontrun.Core.TestResult" Alias="TestResult" />
     <ProjectReference Include="../../src/Frontrun/Frontrun.csproj" />
   </ItemGroup>
 </Project>

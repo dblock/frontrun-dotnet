@@ -39,7 +39,7 @@ jobs:
           cache: true
           cache-dependency-path: Directory.Packages.props
       - name: Run Tests With Coverage
-        run: dotnet test --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --results-directory ${{ github.workspace }}/coverage
+        run: dotnet test --coverage --coverage-settings coverage.xml --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --results-directory ${{ github.workspace }}/coverage
       - name: Report Coverage
         uses: coverallsapp/github-action@v2.3.8
         with:

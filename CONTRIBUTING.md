@@ -34,7 +34,11 @@ Continuous integration has these conventions:
 
 ## Tests
 
-Tests live in `test/` and use xUnit v3 on Microsoft.Testing.Platform. `test/Frontrun.Tests` covers the framework-neutral runtime and the instrumentation. The instrumentation tests rewrite a copy of `test/Fixtures/Sample`, load it, and check the lines each call records, so line numbers in its `Shop.cs` matter. `scripts/check-package.cs` builds a library and a test project that install the packed package from a local feed, and checks that only the test output's copy of the library is instrumented.
+Tests live in `test/` and use xUnit v3 on Microsoft.Testing.Platform. `test/Frontrun.Tests` covers the framework-neutral runtime, the instrumentation, and the adapters:
+
+- The instrumentation tests rewrite a copy of `test/Fixtures/Sample`, load it, and check the lines each call records, so line numbers in its `Shop.cs` matter.
+- The xUnit adapter tests build the [Shop xUnit fixture](test/Fixtures/ShopXunit/README.md) once as an xUnit v3 project in a temporary Git repository, against the built Frontrun assemblies and targets. Each test changes the code, runs the test executable in a subprocess, and checks the order the tests ran in and the output.
+- `scripts/check-package.cs` builds a library and test projects that install the packed packages from a local feed. It checks that only the test output's copy of the library is instrumented, and that an xUnit v3 project with `Frontrun.Xunit` records coverage.
 
 Add focused behavioral tests for new or fixed behavior, including errors and edge cases, and prefer real `dotnet test` subprocesses and installed-package fixtures over mocks. Aim for coverage close to 100% of runtime code, inspect line and branch coverage with the coverage command above, which leaves out generated code through `coverage.xml`, and report gaps rather than adding trivial assertions or excluding real code. Use `example.com` addresses in fixtures.
 

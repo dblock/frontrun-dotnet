@@ -13,6 +13,7 @@ Read [Contributing](CONTRIBUTING.md) for setup, commands, tests, and PR rules, a
 - Instrument only copies in the test output folder, and replace them rather than write through them, since they may be hard links to the project's own output. Keep PDBs rewritten so that debugging and stack traces still work.
 - Never fail the build when an assembly cannot be instrumented: warn with `FRONTRUN1` and leave it uninstrumented.
 - Keep the MSBuild packages at the version the oldest supported SDK ships, 18.0 for .NET 10.
+- Framework adapters go through `Session` in the runtime, which loads the plan, selects tests, and records the run. Keep framework-specific code in the adapter packages.
 - Line numbers in `test/Fixtures/Sample/Shop.cs` are part of the instrumentation tests. Add new code at the end of the file.
 - Never break the user's run: configuration and data errors warn once on standard error and keep the framework's order.
 - Test behavior with real `dotnet test` runs in subprocesses, not mocks alone. Aim for close to full line and branch coverage, and report gaps with reasons.

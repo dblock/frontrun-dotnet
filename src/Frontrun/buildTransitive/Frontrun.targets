@@ -4,6 +4,11 @@
     <FrontrunTaskAssembly Condition="'$(FrontrunTaskAssembly)' == ''">$(MSBuildThisFileDirectory)../tasks/netstandard2.0/Frontrun.Build.dll</FrontrunTaskAssembly>
   </PropertyGroup>
 
+  <!-- Tells the test framework adapters where the project is, which holds frontrun.json and the data. -->
+  <ItemGroup Condition="'$(Frontrun)' != 'false'">
+    <AssemblyMetadata Include="Frontrun.ProjectDirectory" Value="$(MSBuildProjectDirectory)" />
+  </ItemGroup>
+
   <UsingTask TaskName="Frontrun.Build.Instrument" AssemblyFile="$(FrontrunTaskAssembly)" />
 
   <Target Name="FrontrunInstrument" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(Frontrun)' != 'false'">

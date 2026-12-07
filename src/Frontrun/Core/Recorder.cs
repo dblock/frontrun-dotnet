@@ -14,6 +14,9 @@ internal static class Recorder
     private static Module[] _modules = [];
     private static Scope _ambient = new();
 
+    /// <summary>Gets or sets how to find the current test's scope when no <see cref="Begin"/> set one, such as in a test class constructor.</summary>
+    public static Func<Scope?>? Resolve { get; set; }
+
     /// <summary>Gets whether any instrumented module registered.</summary>
     public static bool Instrumented => Volatile.Read(ref _modules).Length > 0;
 
@@ -32,7 +35,7 @@ internal static class Recorder
 
     public static void Hit(int module, int point)
     {
-        if (Current.Value is { } scope)
+        if ((Current.Value ?? Resolve?.Invoke()) is { } scope)
         {
             scope.Mark(module, point);
             return;
@@ -56,13 +59,19 @@ internal static class Recorder
     /// <summary>Starts attributing hits in this execution context to a test.</summary>
     public static Scope Begin()
     {
-        var scope = new Scope();
+        var scope = Track(new Scope());
+        Current.Value = scope;
+        return scope;
+    }
+
+    /// <summary>Marks a test as running, so that it gets hits outside any test, without changing the current test.</summary>
+    public static Scope Track(Scope scope)
+    {
         lock (Gate)
         {
             Running.Add(scope);
         }
 
-        Current.Value = scope;
         return scope;
     }
 

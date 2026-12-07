@@ -1,7 +1,11 @@
 namespace Frontrun.Core;
 
 /// <summary>Collects one run's results and coverage, and writes them when it ends.</summary>
-internal sealed class Run(Settings settings, string framework, Git git)
+/// <param name="settings">The project's settings.</param>
+/// <param name="framework">The framework recorded with the coverage.</param>
+/// <param name="git">The repository.</param>
+/// <param name="instrumented">Gets whether instrumented code ran, which is <see cref="Recorder.Instrumented"/> by default.</param>
+internal sealed class Run(Settings settings, string framework, Git git, Func<bool>? instrumented = null)
 {
     private readonly Dictionary<string, TestResult> _results = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TestCoverage> _coverage = new(StringComparer.Ordinal);
@@ -14,18 +18,11 @@ internal sealed class Run(Settings settings, string framework, Git git)
 
     /// <summary>Starts recording coverage when this is a full run on a clean commit.</summary>
     /// <param name="full">Whether every test runs.</param>
-    /// <param name="coverage">Whether instrumented code reports coverage.</param>
-    public void Start(bool full, bool coverage)
+    public void Start(bool full)
     {
         Recording = false;
         if (!full || !settings.Records)
         {
-            return;
-        }
-
-        if (!coverage)
-        {
-            Log.WarnOnce("no instrumented code was found, so no coverage is recorded.");
             return;
         }
 
@@ -71,9 +68,19 @@ internal sealed class Run(Settings settings, string framework, Git git)
         lock (_lock)
         {
             Store.UpdateHistory(_results, complete ? _results.Keys.ToHashSet(StringComparer.Ordinal) : null);
-            if (Recording && complete && passed && _head is not null && git.Head() == _head)
+            if (!Recording || !complete || !passed || _head is null || git.Head() != _head)
+            {
+                return;
+            }
+
+            // Instrumented assemblies register when their code first runs, so this is known only at the end.
+            if ((instrumented ?? (() => Recorder.Instrumented))())
             {
                 Store.WriteBaseline(_head, framework, Environment.Version.Major, _coverage);
+            }
+            else
+            {
+                Log.WarnOnce("no instrumented code was found, so no coverage is recorded.");
             }
         }
     }

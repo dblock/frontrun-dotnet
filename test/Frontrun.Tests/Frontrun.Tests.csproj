@@ -15,6 +15,7 @@
     <Using Include="Frontrun.Core.TestResult" Alias="TestResult" />
     <ProjectReference Include="../../src/Frontrun/Frontrun.csproj" />
     <ProjectReference Include="../../src/Frontrun.Build/Frontrun.Build.csproj" />
+    <ProjectReference Include="../../src/Frontrun.Xunit/Frontrun.Xunit.csproj" />
     <ProjectReference Include="../Fixtures/Sample/Sample.csproj" />
   </ItemGroup>
 </Project>

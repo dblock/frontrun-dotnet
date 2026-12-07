@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Frontrun/Frontrun.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/Frontrun.Tests/Frontrun.Tests.csproj" />
+  </Folder>
+</Solution>

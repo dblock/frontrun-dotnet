@@ -1,0 +1,22 @@
+# Working on Frontrun
+
+Read [Contributing](CONTRIBUTING.md) for setup, commands, tests, and PR rules, and [Design](DESIGN.md) for the design. Frontrun orders and selects tests inside a project's own xUnit v3, NUnit, or MSTest run. It is not a test runner, a remote service, or a test sharding tool.
+
+## Rules to Keep
+
+- Libraries are in `src/`, tests in `test/`, and scripts in `scripts/`. The solution is `Frontrun.slnx`, versions live in `Directory.Build.props`, and package versions in `Directory.Packages.props`.
+- Support test projects on .NET 10 and newer, on VSTest and Microsoft.Testing.Platform. Keep the MSBuild task on `netstandard2.0` so Visual Studio's MSBuild loads it.
+- The runtime in `src/Frontrun` knows no test framework. Framework packages depend on it, never the other way around. Mono.Cecil stays a build-time dependency of the MSBuild task and never reaches test projects at runtime.
+- Record only full runs of a clean working tree, and save coverage only when every test passed and `HEAD` did not move. Any filter or `FRONTRUN_ONLY` makes a run partial. A partial run still saves results.
+- Coverage may include more lines than a test ran, never fewer, so that a change never skips a test that runs it. When a change cannot be connected to tests, `FRONTRUN_ONLY` runs every test.
+- Keep the project's own parallelism. Do not force tests to run one at a time to attribute coverage.
+- Instrument only copies in the test output folder, and keep PDBs rewritten so that debugging and stack traces still work.
+- Never break the user's run: configuration and data errors warn once on standard error and keep the framework's order.
+- Test behavior with real `dotnet test` runs in subprocesses, not mocks alone. Aim for close to full line and branch coverage, and report gaps with reasons.
+- Validate with `dotnet test` and `npm run lint` before every push, and with the package commands in CONTRIBUTING when packaging changes.
+
+## Safety
+
+- Do not merge, publish, create release tags, or change repository protections without authorization. See RELEASING.
+- Never force-push `master`.
+- Preserve unrelated changes, and never discard work to clean up.

@@ -151,7 +151,11 @@ internal sealed partial class Changes
             ? [hunk.OldStart, hunk.OldStart + 1]
             : [.. Enumerable.Range(hunk.OldStart, hunk.OldCount)];
         var keys = _index!.Keys(path, lines);
-        if (keys.Count > 0)
+        if (keys.Contains(Recorder.Ambient))
+        {
+            AddUnmapped(path, $"changes line {Math.Max(lines[0], 1)}, which runs outside tests");
+        }
+        else if (keys.Count > 0)
         {
             Affected.UnionWith(keys);
         }

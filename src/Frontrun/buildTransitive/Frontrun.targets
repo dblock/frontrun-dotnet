@@ -1,0 +1,16 @@
+<Project>
+  <!-- Instruments copies of the project's own assemblies in the test output folder. Set Frontrun to false to turn this off. -->
+  <PropertyGroup>
+    <FrontrunTaskAssembly Condition="'$(FrontrunTaskAssembly)' == ''">$(MSBuildThisFileDirectory)../tasks/netstandard2.0/Frontrun.Build.dll</FrontrunTaskAssembly>
+  </PropertyGroup>
+
+  <UsingTask TaskName="Frontrun.Build.Instrument" AssemblyFile="$(FrontrunTaskAssembly)" />
+
+  <Target Name="FrontrunInstrument" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(Frontrun)' != 'false'">
+    <ItemGroup>
+      <_FrontrunRuntime Include="@(ReferencePath)" Condition="'%(Filename)' == 'Frontrun'" />
+      <_FrontrunAssembly Include="@(ReferencePath->'$(OutDir)%(Filename)%(Extension)')" Condition="'%(ReferencePath.ReferenceSourceTarget)' == 'ProjectReference'" />
+    </ItemGroup>
+    <Instrument Condition="'@(_FrontrunRuntime)' != '' and '@(_FrontrunAssembly)' != ''" Assemblies="@(_FrontrunAssembly->'%(FullPath)')" Runtime="@(_FrontrunRuntime->'%(FullPath)')" SourceRoots="@(SourceRoot)" />
+  </Target>
+</Project>

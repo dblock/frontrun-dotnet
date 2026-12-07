@@ -53,8 +53,11 @@ A map from another .NET major version or data format is not used.
 
 .NET has no per-test line coverage, so Frontrun instruments code itself with [Mono.Cecil](https://github.com/jbevain/cecil).
 
-- After build, the MSBuild task rewrites copies of the project's own assemblies in the test output folder. It puts a probe at each sequence point from the portable PDB and rewrites the PDB, so debugging and stack traces still work. It skips the test assembly itself and NuGet packages.
-- Each test sets an `AsyncLocal` current test, so hits follow `await` and `Task.Run`. A hit on a thread with no current test, such as a timer or a static constructor, belongs to every test running at that moment. A test may get more lines than it ran but never fewer, so that a change never skips a test that runs it.
+- After the test project copies its files to the output folder, the MSBuild task rewrites the copies of assemblies from project references. It skips the test assembly itself, NuGet packages, assemblies without a portable PDB, and assemblies it already instrumented. It warns with `FRONTRUN1` instead of failing the build when an assembly cannot be rewritten.
+- Each sequence point in the PDB gets a probe that calls `Frontrun.Coverage.Hit` with the module and point numbers. Branches and exception handlers that targeted the instruction now target its probe, and the sequence point moves to the probe, so debugging and stack traces still work. An injected `<Frontrun>Module` class registers the module's files and line ranges in its static constructor.
+- PDB paths mapped by `SourceRoot`, as under `ContinuousIntegrationBuild`, are mapped back to local paths.
+- The task writes the new assembly and PDB to a temporary folder and moves them over the copies, so that a copy hard-linked to the project's own output stays untouched.
+- Each test sets an `AsyncLocal` current test, so hits follow `await` and `Task.Run`. A hit on a thread with no current test, such as a timer, belongs to every test running at that moment. A hit while no test runs, such as in a static constructor before the first test, is recorded as running outside tests. A test may get more lines than it ran but never fewer, so that a change never skips a test that runs it.
 - Parallelism stays as the project configures it.
 - Only a full run on a clean working tree saves coverage, and only when every test passed and `HEAD` did not move. A filtered run, a failing run, or a run with `FRONTRUN_ONLY` saves results only.
 
@@ -64,7 +67,7 @@ Frontrun diffs the baseline commit against the working tree with `git diff -U0`,
 
 - Hunks of only blank lines and C# comments are ignored.
 - A pure insertion maps to the lines on both sides of it.
-- A changed line that no test ran, a new source file, a file that is not C#, and a `full_run` path mean every test is likely. The default `full_run` paths are MSBuild and NuGet files such as `*.csproj`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, and `packages.lock.json`, and test configuration such as `*.runsettings` and `xunit.runner.json`.
+- A changed line that no test ran, a changed line that ran outside tests, a new source file, a file that is not C#, and a `full_run` path mean every test is likely. The default `full_run` paths are MSBuild and NuGet files such as `*.csproj`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, and `packages.lock.json`, and test configuration such as `*.runsettings` and `xunit.runner.json`.
 - Renames count as a deleted file and a new file.
 
 Lines that are not executable, such as signatures, attributes, and fields, have no sequence point, so changing them alone means a full run. Constants are inlined into their callers, so coverage cannot tell who uses one.
@@ -83,4 +86,4 @@ Within a tier, shorter tests run first, and a CRC-32 of the run's seed and the t
 
 ## Libraries
 
-Mono.Cecil is used by the MSBuild task only and is not a runtime dependency of test projects. The runtime uses the .NET base class library for JSON, compression, and processes. It computes CRC-32 itself, because the base class library has none outside the System.IO.Hashing package.
+Mono.Cecil is used by the MSBuild task only and is not a runtime dependency of test projects. The task compiles against MSBuild 18.0, which the .NET 10 SDK ships, so every supported SDK loads it. The runtime uses the .NET base class library for JSON, compression, and processes. It computes CRC-32 itself, because the base class library has none outside the System.IO.Hashing package.

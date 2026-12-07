@@ -3,7 +3,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>true</IsPackable>
     <PackageId>Frontrun</PackageId>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);FrontrunPackTask</TargetsForTfmSpecificContentInPackage>
     <Description>Run the .NET tests most likely to fail first, based on the code you changed and the tests that failed last time.</Description>
+    <!-- The tasks folder holds the MSBuild task and its dependencies, which projects load as a task, not as references. -->
+    <NoWarn>$(NoWarn);NU5100</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="/" />
@@ -11,6 +14,20 @@
     <None Include="../../LICENSE" Pack="true" PackagePath="/" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="build/Frontrun.targets" Pack="true" PackagePath="build/" />
+    <None Include="buildTransitive/Frontrun.targets" Pack="true" PackagePath="buildTransitive/" />
+    <ProjectReference Include="../Frontrun.Build/Frontrun.Build.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Frontrun.Tests" />
   </ItemGroup>
+  <!-- The MSBuild task and Mono.Cecil ship in tasks/, where test projects never load them at run time. -->
+  <Target Name="FrontrunPackTask">
+    <MSBuild Projects="../Frontrun.Build/Frontrun.Build.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" PropertyName="_FrontrunTaskPath" />
+    </MSBuild>
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$([System.IO.Path]::GetDirectoryName($(_FrontrunTaskPath)))/Frontrun.Build.dll;$([System.IO.Path]::GetDirectoryName($(_FrontrunTaskPath)))/Mono.Cecil.dll;$([System.IO.Path]::GetDirectoryName($(_FrontrunTaskPath)))/Mono.Cecil.Rocks.dll;$([System.IO.Path]::GetDirectoryName($(_FrontrunTaskPath)))/Mono.Cecil.Pdb.dll" PackagePath="tasks/netstandard2.0/" />
+    </ItemGroup>
+  </Target>
 </Project>

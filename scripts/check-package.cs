@@ -19,6 +19,7 @@ var expected = new Dictionary<string, string[]>(StringComparer.Ordinal)
         "tasks/netstandard2.0/Frontrun.Build.dll", "tasks/netstandard2.0/Mono.Cecil.dll", "tasks/netstandard2.0/Mono.Cecil.Pdb.dll",
         "tasks/netstandard2.0/Mono.Cecil.Rocks.dll", "README.md", "CHANGELOG.md", "LICENSE",
     ],
+    ["Frontrun.Xunit"] = ["lib/net10.0/Frontrun.Xunit.dll", "lib/net10.0/Frontrun.Xunit.xml", "build/Frontrun.Xunit.targets", "README.md", "CHANGELOG.md", "LICENSE"],
 };
 
 var version = XDocument.Load("Directory.Build.props").Descendants("Version").Single().Value;
@@ -80,7 +81,7 @@ static IEnumerable<string> CheckConsumer(string feed, string version)
               <config><add key="globalPackagesFolder" value="{Path.Combine(root, "packages")}" /></config>
               <packageSources><clear /><add key="local" value="{feed}" /><add key="nuget.org" value="https://api.nuget.org/v3/index.json" /></packageSources>
               <packageSourceMapping>
-                <packageSource key="local"><package pattern="Frontrun" /></packageSource>
+                <packageSource key="local"><package pattern="Frontrun" /><package pattern="Frontrun.Xunit" /></packageSource>
                 <packageSource key="nuget.org"><package pattern="*" /></packageSource>
               </packageSourceMapping>
             </configuration>
@@ -131,11 +132,57 @@ static IEnumerable<string> CheckConsumer(string feed, string version)
         }
 
         Console.WriteLine("Checked a consumer that installs Frontrun.");
+
+        foreach (var error in CheckXunit(root, version))
+        {
+            yield return error;
+        }
     }
     finally
     {
         Directory.Delete(root, recursive: true);
     }
+}
+
+// Builds an xUnit v3 project that installs Frontrun.Xunit, and checks that a run on a clean commit records coverage.
+static IEnumerable<string> CheckXunit(string root, string version)
+{
+    var xunit = XDocument.Load("Directory.Packages.props").Descendants("PackageVersion").Single(package => (string?)package.Attribute("Include") == "xunit.v3").Attribute("Version")!.Value;
+    Write(root, "Lib.XunitTests/Lib.XunitTests.csproj", $"""
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
+          <ItemGroup>
+            <PackageReference Include="Frontrun.Xunit" Version="{version}" />
+            <PackageReference Include="xunit.v3" Version="{xunit}" />
+            <ProjectReference Include="../Lib/Lib.csproj" />
+          </ItemGroup>
+        </Project>
+        """);
+    Write(root, "Lib.XunitTests/CalcTests.cs", "using Xunit;\n\nnamespace Lib.XunitTests;\n\npublic class CalcTests\n{\n    [Fact]\n    public void Add() => Assert.Equal(3, Lib.Calc.Add(1, 2));\n}\n");
+    Write(root, ".gitignore", "bin/\nobj/\npackages/\n");
+    var project = Path.Combine(root, "Lib.XunitTests");
+    if (Run(root, "dotnet", "build", project) is { } built)
+    {
+        yield return built;
+        yield break;
+    }
+
+    if ((Run(root, "git", "init", "-q") ?? Run(root, "git", "add", ".") ?? Run(root, "git", "-c", "user.name=Frontrun", "-c", "user.email=frontrun@example.com", "commit", "-q", "-m", "Consumer.")) is { } git)
+    {
+        yield return git;
+        yield break;
+    }
+
+    if (Run(root, "dotnet", Path.Combine(project, "bin", "Debug", "net10.0", "Lib.XunitTests.dll")) is { } ran)
+    {
+        yield return ran;
+    }
+    else if (!File.Exists(Path.Combine(project, "obj", "frontrun", "baseline.json")))
+    {
+        yield return "The xUnit consumer's run recorded no coverage.";
+    }
+
+    Console.WriteLine("Checked a consumer that installs Frontrun.Xunit.");
 }
 
 static void Write(string root, string path, string text)

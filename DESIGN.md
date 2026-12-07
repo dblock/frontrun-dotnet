@@ -37,7 +37,17 @@ Test projects must target .NET 10 or newer and use xUnit v3 `>=4.0 <5`, NUnit `>
 - `Frontrun` holds the framework-neutral runtime, which targets .NET 10, and the MSBuild task and targets that instrument code.
 - `Frontrun.Xunit`, `Frontrun.NUnit`, and `Frontrun.MSTest` each depend on `Frontrun` and on their framework.
 
-Adding a framework package to a test project is the whole setup. Its MSBuild targets generate the assembly attribute that hooks the framework. Setting the MSBuild property `Frontrun` to `false` turns this off.
+Adding a framework package to a test project is the whole setup. Its MSBuild targets generate the assembly attribute that hooks the framework. Setting the MSBuild property `Frontrun` to `false` turns this off. The `Frontrun` targets also record the test project's folder in an `AssemblyMetadata` attribute named `Frontrun.ProjectDirectory`, so that the adapter finds `frontrun.json` and the data folder at run time.
+
+## xUnit
+
+`Frontrun.Xunit` supports xUnit v3 4. Its targets register `FrontrunTestFramework` with `TestFramework`, and `FrontrunOrderer` as the collection, class, method, and test case orderer. A project that sets one of these assembly attributes itself gets a duplicate attribute error, CS0579, and must set `Frontrun` to `false`.
+
+- `FrontrunTestFramework` derives from `XunitTestFramework`. Its executor loads the plan for the discovered test cases, drops those that `FRONTRUN_ONLY` skips, and runs the rest.
+- A run is full when it runs every test case that discovery finds without filters. The executor discovers the assembly again to count them, with theories pre-enumerated only when the run's test cases are.
+- `FrontrunOrderer` first applies xUnit's default order, then sorts by tier. A collection, class, or method sorts by its best test.
+- A message sink starts each test's coverage scope when its test case starts, and records its result and coverage when it finishes. A test case's key is its display name, so each pre-enumerated theory row is its own test. A failed test makes the run fail, and any other error message, such as a fixture cleanup failure, makes it incomplete.
+- Probes that run with no current scope look up `TestContext.Current`, so a test's constructor and `Dispose` count toward it.
 
 ## Data
 

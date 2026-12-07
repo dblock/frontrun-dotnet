@@ -1,0 +1,25 @@
+<Project>
+  <!-- Makes Frontrun pick and order the project's tests. Set Frontrun to false to turn this off. -->
+  <ItemGroup Condition="'$(Frontrun)' != 'false' and '$(Language)' == 'C#'">
+    <AssemblyAttribute Include="Xunit.TestFrameworkAttribute">
+      <_Parameter1>typeof(Frontrun.Xunit.FrontrunTestFramework)</_Parameter1>
+      <_Parameter1_IsLiteral>true</_Parameter1_IsLiteral>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="Xunit.TestCollectionOrdererAttribute">
+      <_Parameter1>typeof(Frontrun.Xunit.FrontrunOrderer)</_Parameter1>
+      <_Parameter1_IsLiteral>true</_Parameter1_IsLiteral>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="Xunit.TestClassOrdererAttribute">
+      <_Parameter1>typeof(Frontrun.Xunit.FrontrunOrderer)</_Parameter1>
+      <_Parameter1_IsLiteral>true</_Parameter1_IsLiteral>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="Xunit.TestMethodOrdererAttribute">
+      <_Parameter1>typeof(Frontrun.Xunit.FrontrunOrderer)</_Parameter1>
+      <_Parameter1_IsLiteral>true</_Parameter1_IsLiteral>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="Xunit.TestCaseOrdererAttribute">
+      <_Parameter1>typeof(Frontrun.Xunit.FrontrunOrderer)</_Parameter1>
+      <_Parameter1_IsLiteral>true</_Parameter1_IsLiteral>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

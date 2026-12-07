@@ -20,6 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Frontrun.Tests" />
+    <InternalsVisibleTo Include="Frontrun.Xunit" />
   </ItemGroup>
   <!-- The MSBuild task and Mono.Cecil ship in tasks/, where test projects never load them at run time. -->
   <Target Name="FrontrunPackTask">

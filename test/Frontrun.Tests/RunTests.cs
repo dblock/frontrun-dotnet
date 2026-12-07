@@ -25,7 +25,7 @@ public sealed class RunTests : IDisposable
         _repo.Dispose();
     }
 
-    private Run Run(Settings? settings = null) => new(settings ?? _settings, "xunit", new Git(_repo.Root));
+    private Run Run(Settings? settings = null, bool instrumented = true) => new(settings ?? _settings, "xunit", new Git(_repo.Root), () => instrumented);
 
     private static Dictionary<string, int[]> Lines() => new() { ["A.cs"] = [1] };
 
@@ -33,7 +33,7 @@ public sealed class RunTests : IDisposable
     public void RecordsAFullPassingRun()
     {
         var run = Run();
-        run.Start(full: true, coverage: true);
+        run.Start(full: true);
         Assert.True(run.Recording);
         run.Covered("T1", "T.cs", Lines());
         run.Result("T1", "T.cs", passed: true, duration: 0.5);
@@ -50,7 +50,7 @@ public sealed class RunTests : IDisposable
     public void RecordsResultsOnlyForPartialRuns()
     {
         var run = Run();
-        run.Start(full: false, coverage: true);
+        run.Start(full: false);
         Assert.False(run.Recording);
         run.Covered("T1", "T.cs", Lines());
         run.Result("T1", "T.cs", passed: false, duration: 0.5);
@@ -64,7 +64,7 @@ public sealed class RunTests : IDisposable
     public void SkipsCoverageForFailingRuns()
     {
         var run = Run();
-        run.Start(full: true, coverage: true);
+        run.Start(full: true);
         run.Result("T1", "T.cs", passed: false, duration: 0.5);
         run.Finish(complete: true, passed: false);
         Assert.Null(new Store(_settings.DataPath).Baseline);
@@ -74,7 +74,7 @@ public sealed class RunTests : IDisposable
     public void SkipsCoverageWhenHeadMoves()
     {
         var run = Run();
-        run.Start(full: true, coverage: true);
+        run.Start(full: true);
         _repo.Commit("Move.");
         run.Finish(complete: true, passed: true);
         Assert.Null(new Store(_settings.DataPath).Baseline);
@@ -85,8 +85,8 @@ public sealed class RunTests : IDisposable
     {
         _repo.Write("A.cs", "changed\n");
         var run = Run();
-        run.Start(full: true, coverage: true);
-        run.Start(full: true, coverage: true);
+        run.Start(full: true);
+        run.Start(full: true);
         Assert.False(run.Recording);
         Assert.Equal("frontrun: the working tree has changes, so no coverage is recorded.\n", _log.ToString().ReplaceLineEndings("\n"));
     }
@@ -94,9 +94,10 @@ public sealed class RunTests : IDisposable
     [Fact]
     public void SkipsCoverageWithoutInstrumentation()
     {
-        var run = Run();
-        run.Start(full: true, coverage: false);
-        Assert.False(run.Recording);
+        var run = Run(instrumented: false);
+        run.Start(full: true);
+        run.Finish(complete: true, passed: true);
+        Assert.Null(new Store(_settings.DataPath).Baseline);
         Assert.Equal("frontrun: no instrumented code was found, so no coverage is recorded.\n", _log.ToString().ReplaceLineEndings("\n"));
     }
 
@@ -106,7 +107,7 @@ public sealed class RunTests : IDisposable
         var settings = new Settings(_repo.Root);
         settings.ApplyEnvironment(new Dictionary<string, string> { ["FRONTRUN_RECORD"] = "0" });
         var run = Run(settings);
-        run.Start(full: true, coverage: true);
+        run.Start(full: true);
         Assert.False(run.Recording);
     }
 
@@ -114,8 +115,8 @@ public sealed class RunTests : IDisposable
     public void SkipsCoverageWithoutGit()
     {
         using var folder = new TempRepo(init: false);
-        var run = new Run(new Settings(folder.Root), "xunit", new Git(folder.Root));
-        run.Start(full: true, coverage: true);
+        var run = new Run(new Settings(folder.Root), "xunit", new Git(folder.Root), () => true);
+        run.Start(full: true);
         Assert.False(run.Recording);
     }
 

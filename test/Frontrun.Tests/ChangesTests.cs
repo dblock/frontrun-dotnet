@@ -79,6 +79,18 @@ public sealed class ChangesTests : IDisposable
     }
 
     [Fact]
+    public void NeedsAFullRunForALineThatRanOutsideTests()
+    {
+        _store.WriteBaseline(_sha, "xunit", Environment.Version.Major, new()
+        {
+            ["CalcTests.Add"] = new("test/App.Tests/CalcTests.cs", new() { ["src/App/Calc.cs"] = [5] }),
+            [Recorder.Ambient] = new("", new() { ["src/App/Calc.cs"] = [7] }),
+        });
+        _repo.Write("src/App/Calc.cs", Source.Replace("a - b", "b - a", StringComparison.Ordinal));
+        Assert.Equal("src/App/Calc.cs changes line 7, which runs outside tests", Changes().FullReason);
+    }
+
+    [Fact]
     public void NeedsAFullRunForAFileNoTestRan()
     {
         _repo.Write("src/App/Other.cs", "class Other { }\n");

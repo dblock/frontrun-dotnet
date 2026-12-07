@@ -10,7 +10,10 @@ Read [Contributing](CONTRIBUTING.md) for setup, commands, tests, and PR rules, a
 - Record only full runs of a clean working tree, and save coverage only when every test passed and `HEAD` did not move. Any filter or `FRONTRUN_ONLY` makes a run partial. A partial run still saves results.
 - Coverage may include more lines than a test ran, never fewer, so that a change never skips a test that runs it. When a change cannot be connected to tests, `FRONTRUN_ONLY` runs every test.
 - Keep the project's own parallelism. Do not force tests to run one at a time to attribute coverage.
-- Instrument only copies in the test output folder, and keep PDBs rewritten so that debugging and stack traces still work.
+- Instrument only copies in the test output folder, and replace them rather than write through them, since they may be hard links to the project's own output. Keep PDBs rewritten so that debugging and stack traces still work.
+- Never fail the build when an assembly cannot be instrumented: warn with `FRONTRUN1` and leave it uninstrumented.
+- Keep the MSBuild packages at the version the oldest supported SDK ships, 18.0 for .NET 10.
+- Line numbers in `test/Fixtures/Sample/Shop.cs` are part of the instrumentation tests. Add new code at the end of the file.
 - Never break the user's run: configuration and data errors warn once on standard error and keep the framework's order.
 - Test behavior with real `dotnet test` runs in subprocesses, not mocks alone. Aim for close to full line and branch coverage, and report gaps with reasons.
 - Validate with `dotnet test` and `npm run lint` before every push, and with the package commands in CONTRIBUTING when packaging changes.

@@ -1,6 +1,9 @@
-// Checks the contents of packed Frontrun packages.
+// Checks the contents of packed Frontrun packages, and builds a consumer that installs them.
 // Usage: dotnet run scripts/check-package.cs <package-directory>
+using System.Diagnostics;
 using System.IO.Compression;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Xml.Linq;
 
 if (args.Length != 1)
@@ -10,7 +13,12 @@ if (args.Length != 1)
 
 var expected = new Dictionary<string, string[]>(StringComparer.Ordinal)
 {
-    ["Frontrun"] = ["lib/net10.0/Frontrun.dll", "lib/net10.0/Frontrun.xml", "README.md", "CHANGELOG.md", "LICENSE"],
+    ["Frontrun"] =
+    [
+        "lib/net10.0/Frontrun.dll", "lib/net10.0/Frontrun.xml", "build/Frontrun.targets", "buildTransitive/Frontrun.targets",
+        "tasks/netstandard2.0/Frontrun.Build.dll", "tasks/netstandard2.0/Mono.Cecil.dll", "tasks/netstandard2.0/Mono.Cecil.Pdb.dll",
+        "tasks/netstandard2.0/Mono.Cecil.Rocks.dll", "README.md", "CHANGELOG.md", "LICENSE",
+    ],
 };
 
 var version = XDocument.Load("Directory.Build.props").Descendants("Version").Single().Value;
@@ -49,12 +57,111 @@ foreach (var (id, files) in expected)
     Console.WriteLine($"Checked {id} {version} with {entries.Count} files.");
 }
 
+if (errors.Count == 0)
+{
+    errors.AddRange(CheckConsumer(Path.GetFullPath(args[0]), version));
+}
+
 foreach (var error in errors)
 {
     Console.Error.WriteLine(error);
 }
 
 return errors.Count == 0 ? 0 : 1;
+
+// Builds a library and a test project that installs Frontrun, and checks that only the test output's copy of the library is instrumented.
+static IEnumerable<string> CheckConsumer(string feed, string version)
+{
+    var root = Path.Combine(Path.GetTempPath(), "frontrun-consumer-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        Write(root, "nuget.config", $"""
+            <configuration>
+              <config><add key="globalPackagesFolder" value="{Path.Combine(root, "packages")}" /></config>
+              <packageSources><clear /><add key="local" value="{feed}" /><add key="nuget.org" value="https://api.nuget.org/v3/index.json" /></packageSources>
+              <packageSourceMapping>
+                <packageSource key="local"><package pattern="Frontrun" /></packageSource>
+                <packageSource key="nuget.org"><package pattern="*" /></packageSource>
+              </packageSourceMapping>
+            </configuration>
+            """);
+        Write(root, "Lib/Lib.csproj", """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>""");
+        Write(root, "Lib/Calc.cs", "namespace Lib;\n\npublic static class Calc\n{\n    public static int Add(int a, int b) => a + b;\n}\n");
+        Write(root, "Lib.Tests/Lib.Tests.csproj", $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
+              <ItemGroup>
+                <PackageReference Include="Frontrun" Version="{version}" />
+                <ProjectReference Include="../Lib/Lib.csproj" />
+              </ItemGroup>
+            </Project>
+            """);
+        Write(root, "Lib.Tests/Program.cs", "return Lib.Calc.Add(1, 2) == 3 && typeof(Lib.Calc).Assembly.GetType(\"<Frontrun>Module\") is not null ? 0 : 1;\n");
+        var project = Path.Combine(root, "Lib.Tests");
+        // The second build is incremental, and must leave the test output instrumented.
+        if ((Run(root, "dotnet", "build", project) ?? Run(root, "dotnet", "build", project)) is { } built)
+        {
+            yield return built;
+            yield break;
+        }
+
+        var output = Path.Combine(project, "bin", "Debug", "net10.0");
+        if (!Instrumented(Path.Combine(output, "Lib.dll")))
+        {
+            yield return "The consumer's test output has an uninstrumented Lib.dll.";
+        }
+
+        if (Instrumented(Path.Combine(root, "Lib", "bin", "Debug", "net10.0", "Lib.dll")))
+        {
+            yield return "The consumer's library output is instrumented.";
+        }
+
+        if (Run(root, "dotnet", Path.Combine(output, "Lib.Tests.dll")) is { } ran)
+        {
+            yield return ran;
+        }
+
+        if (Run(root, "dotnet", "build", project, "-p:Frontrun=false", "--no-incremental") is { } off)
+        {
+            yield return off;
+        }
+        else if (Instrumented(Path.Combine(output, "Lib.dll")))
+        {
+            yield return "The consumer's test output is instrumented with Frontrun set to false.";
+        }
+
+        Console.WriteLine("Checked a consumer that installs Frontrun.");
+    }
+    finally
+    {
+        Directory.Delete(root, recursive: true);
+    }
+}
+
+static void Write(string root, string path, string text)
+{
+    var full = Path.Combine(root, path);
+    Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+    File.WriteAllText(full, text);
+}
+
+static string? Run(string directory, string command, params string[] arguments)
+{
+    var start = new ProcessStartInfo(command, arguments) { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true };
+    start.Environment["DOTNET_ROLL_FORWARD"] = "Major";
+    using var process = Process.Start(start)!;
+    var error = process.StandardError.ReadToEndAsync();
+    var output = process.StandardOutput.ReadToEnd();
+    process.WaitForExit();
+    return process.ExitCode == 0 ? null : $"{command} {string.Join(' ', arguments)} failed with exit code {process.ExitCode}.\n{output}{error.Result}";
+}
+
+static bool Instrumented(string path)
+{
+    using var reader = new PEReader(File.OpenRead(path));
+    var metadata = reader.GetMetadataReader();
+    return metadata.TypeDefinitions.Any(type => metadata.GetString(metadata.GetTypeDefinition(type).Name) == "<Frontrun>Module");
+}
 
 static int Fail(string message)
 {

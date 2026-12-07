@@ -1,5 +1,10 @@
 <Configuration>
   <CodeCoverage>
+    <ModulePaths>
+      <Exclude>
+        <ModulePath>.*Sample\.dll$</ModulePath>
+      </Exclude>
+    </ModulePaths>
     <Sources>
       <Exclude>
         <Source>.*[\\/]obj[\\/].*</Source>

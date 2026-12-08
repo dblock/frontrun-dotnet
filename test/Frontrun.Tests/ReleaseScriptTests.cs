@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace Frontrun.Tests;
 
 /// <summary>Runs scripts/release.cs on a copy of the version and changelog.</summary>
@@ -22,13 +20,16 @@ public sealed class ReleaseScriptTests : IDisposable
 
         """.ReplaceLineEndings("\n");
 
+    private static string Readme(string version) =>
+        $"```xml\n<PackageReference Include=\"Frontrun.Xunit\" Version=\"{version}\" />\n<PackageReference Include=\"Other\" Version=\"1.0.0\" />\n```\n";
+
     private static readonly string Today = DateTime.UtcNow.ToString("yyyy'/'MM'/'dd", System.Globalization.CultureInfo.InvariantCulture);
 
     private readonly TempRepo _folder = new(init: false);
 
     public ReleaseScriptTests()
     {
-        _folder.Write("Directory.Build.props", Props).Write("CHANGELOG.md", Changelog);
+        _folder.Write("Directory.Build.props", Props).Write("CHANGELOG.md", Changelog).Write("README.md", Readme("0.1.0"));
     }
 
     [Fact]
@@ -68,6 +69,15 @@ public sealed class ReleaseScriptTests : IDisposable
         Assert.Equal("0.2.0", output.Trim());
         Assert.Contains($"## 0.2.0 ({Today})", Read("CHANGELOG.md"), StringComparison.Ordinal);
         Assert.Contains("<Version>0.2.0</Version>", Read("Directory.Build.props"), StringComparison.Ordinal);
+        Assert.Equal(Readme("0.2.0"), Read("README.md"));
+    }
+
+    [Fact]
+    public void PreparesWithoutAReadme()
+    {
+        File.Delete(_folder.PathOf("README.md"));
+
+        Assert.Equal(0, Run("prepare", "0.2.0").Code);
     }
 
     [Fact]
@@ -112,6 +122,7 @@ public sealed class ReleaseScriptTests : IDisposable
         Assert.Equal("0.1.1", output.Trim());
         Assert.StartsWith($"# Changelog\n\n## 0.1.1 (Next)\n\n- Your contribution here.\n\n## 0.1.0 ({Today})\n", Read("CHANGELOG.md"), StringComparison.Ordinal);
         Assert.Contains("<Version>0.1.1</Version>", Read("Directory.Build.props"), StringComparison.Ordinal);
+        Assert.Equal(Readme("0.1.0"), Read("README.md"));
     }
 
     [Fact]
@@ -146,28 +157,5 @@ public sealed class ReleaseScriptTests : IDisposable
 
     private string Read(string path) => File.ReadAllText(_folder.PathOf(path)).ReplaceLineEndings("\n");
 
-    private (int Code, string Output) Run(params string[] args)
-    {
-        var info = new ProcessStartInfo("dotnet") { WorkingDirectory = _folder.Root, RedirectStandardOutput = true, RedirectStandardError = true };
-        info.ArgumentList.Add("run");
-        info.ArgumentList.Add(Path.Combine(InstrumentedSample.Root, "scripts", "release.cs"));
-        info.ArgumentList.Add("--");
-        foreach (var arg in args)
-        {
-            info.ArgumentList.Add(arg);
-        }
-
-        foreach (var name in info.Environment.Keys.Where(name => name.StartsWith("MSBUILD", StringComparison.OrdinalIgnoreCase)).ToList())
-        {
-            info.Environment.Remove(name);
-        }
-
-        info.Environment["DOTNET_ROLL_FORWARD"] = "Major";
-        info.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
-        using var process = Process.Start(info)!;
-        var error = process.StandardError.ReadToEndAsync();
-        var output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-        return (process.ExitCode, (output + error.Result).ReplaceLineEndings("\n"));
-    }
+    private (int Code, string Output) Run(params string[] args) => Script.Run("release.cs", _folder.Root, args);
 }

@@ -27,7 +27,7 @@ Publication, tags, GitHub Releases, authentication, trusted-publisher setup, and
 
 The workflow runs on `master` only, one release at a time:
 
-1. `scripts/release.cs prepare` dates the `(Next)` section, removes its placeholder, sets the version, and writes the section's entries as release notes. It fails when the section has no entries.
+1. `scripts/release.cs prepare` dates the `(Next)` section, removes its placeholder, sets the version in `Directory.Build.props` and in the README package references, and writes the section's entries as release notes. It fails when the section has no entries.
 2. It fails when the tag exists or any package version is already on NuGet.
 3. It runs `dotnet test` and `npm run lint`, packs once, and checks the packages with `scripts/check-package.cs`.
 4. It commits `Preparing for release, <version>.`, tags `v<version>`, and keeps the packages as a workflow artifact.

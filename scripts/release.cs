@@ -2,16 +2,19 @@
 // Usage:
 //   dotnet run scripts/release.cs prepare [<version>] [<notes-file>]
 //   dotnet run scripts/release.cs next
-// prepare dates the (Next) changelog section, optionally renaming it and the version, and writes its notes.
+// prepare dates the (Next) changelog section, optionally renaming it and the version, writes its notes, and sets the
+// version of the Frontrun package references in README.md.
 // next starts the next patch version and its (Next) changelog section.
 using System.Text.RegularExpressions;
 
 const string Props = "Directory.Build.props";
 const string Changelog = "CHANGELOG.md";
 const string Placeholder = "- Your contribution here.";
+const string Readme = "README.md";
 
 var version = new Regex(@"<Version>([^<]*)</Version>");
 var numeric = new Regex(@"^\d+\.\d+\.\d+$");
+var reference = new Regex("(<PackageReference Include=\"Frontrun[^\"]*\" Version=\")[^\"]*\"");
 
 try
 {
@@ -57,6 +60,11 @@ int Prepare(string? requested, string? notesFile)
     lines.InsertRange(heading, section);
     File.WriteAllText(Changelog, string.Join('\n', lines) + "\n");
     SetVersion(release);
+    if (File.Exists(Readme))
+    {
+        File.WriteAllText(Readme, reference.Replace(File.ReadAllText(Readme), $"${{1}}{release}\""));
+    }
+
     if (!string.IsNullOrEmpty(notesFile))
     {
         File.WriteAllText(notesFile, string.Join('\n', entries).Trim() + "\n");

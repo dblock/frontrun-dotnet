@@ -17,10 +17,11 @@ dotnet run scripts/check-package.cs artifacts/package
 
 Run `dotnet test` and `npm run lint` before every push, including PR updates. With only a newer .NET runtime installed, set `DOTNET_ROLL_FORWARD=Major` to run the .NET 10 tests on it; CI tests .NET 10 and 11 separately.
 
-`npm run lint` runs two checks:
+`npm run lint` runs three checks:
 
 - `npm run lint:code` checks C# formatting and code style with `dotnet format --verify-no-changes`. Builds also treat warnings as errors.
 - `npm run lint:markdown` checks Markdown structure, links, title-case headings, single-line paragraphs, and US English spelling with software terms and the reviewed `.spellcheck.txt`. Fix typos rather than adding them to the vocabulary.
+- `npm run lint:docs` runs `scripts/check-docs.cs`, which checks examples in Markdown against the code. XML and JSON examples must parse. Frontrun package references must name a packed package at the latest released version, or at the next version before the first release. Every `FRONTRUN` variable, and every value a variable is set to, must appear as a string literal in `src`.
 
 Keep Markdown paragraphs on one source line. Use title case for Markdown headings and for YAML workflow, job, and step display names, preserving proper names, acronyms, identifiers, and expressions. YAML display names are a convention without a checker.
 
@@ -42,7 +43,7 @@ Tests live in `test/` and use xUnit v3 on Microsoft.Testing.Platform. `test/Fron
 - The NUnit adapter tests do the same with the [Shop NUnit fixture](test/Fixtures/ShopNUnit/README.md), built with the latest NUnit on Microsoft.Testing.Platform.
 - The MSTest adapter tests do the same with the [Shop MSTest fixture](test/Fixtures/ShopMSTest/README.md), built with the latest MSTest on Microsoft.Testing.Platform.
 - `test/Frontrun.Tests/ShopProject.cs` builds the Shop fixtures.
-- The release script tests run `scripts/release.cs` on a copy of the version and changelog in a temporary folder.
+- The script tests run `scripts/release.cs` and `scripts/check-docs.cs` on small copies of the repository files in temporary folders.
 - `scripts/check-package.cs` builds a library and test projects that install the packed packages from a local feed. It checks that only the test output's copy of the library is instrumented, and that an xUnit v3 project with `Frontrun.Xunit`, an NUnit project with `Frontrun.NUnit`, and an MSTest project with `Frontrun.MSTest`, on the oldest supported NUnit and MSTest, record coverage.
 
 Add focused behavioral tests for new or fixed behavior, including errors and edge cases, and prefer real `dotnet test` subprocesses and installed-package fixtures over mocks. Aim for coverage close to 100% of runtime code, inspect line and branch coverage with the coverage command above, which leaves out generated code through `coverage.xml`, and report gaps rather than adding trivial assertions or excluding real code. Use `example.com` addresses in fixtures.

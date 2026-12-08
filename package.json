@@ -3,9 +3,10 @@
   "private": true,
   "description": "Documentation and lint tooling for frontrun-dotnet. Not a published package.",
   "scripts": {
-    "lint": "npm run lint:code && npm run lint:markdown",
+    "lint": "npm run lint:code && npm run lint:markdown && npm run lint:docs",
     "lint:code": "dotnet format Frontrun.slnx --verify-no-changes",
-    "lint:markdown": "eslint --config eslint.config-markdown.js \"**/*.md\""
+    "lint:markdown": "eslint --config eslint.config-markdown.js \"**/*.md\"",
+    "lint:docs": "dotnet run scripts/check-docs.cs"
   },
   "devDependencies": {
     "@cspell/dict-en_us": "^4.4.43",

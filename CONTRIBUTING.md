@@ -28,6 +28,8 @@ Keep Markdown paragraphs on one source line. Use title case for Markdown heading
 Continuous integration has these conventions:
 
 - Test, Lint, and Package are separate GitHub Actions workflows with least-privilege permissions, NuGet and npm caching, and a concurrency group that cancels superseded pull request runs.
+- Keep the NuGet cache. A warm cache saves 10 to 20 seconds on macOS and Windows, and about as much as it costs on Linux. A pull request can read only the caches of its own branch and `master`, so a stacked pull request misses on its first run.
+- Single runs of the same commit vary by tens of seconds, mostly on Windows. Compare steps across several runs before changing a workflow for speed, and keep only changes that measurably help.
 - The manually dispatched Release workflow runs one release at a time and never cancels one. See [Releasing](RELEASING.md).
 - Each matrix uses one `matrix.entry` array of explicit inline combinations, without `include` or `exclude`.
 - Test runs on .NET 10 and 11, and on Linux, macOS, and Windows, and reports coverage to Coveralls.

@@ -1,0 +1,1 @@
+{ "runner": ["dotnet", "run", "--project", "build/Release", "--"] }

@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/dblock/frontrun-dotnet/master/assets/logo.svg" alt="Two chevrons, red then green, on a dark purple square" width="160">
+
 # Frontrun
 
 [![Test](https://github.com/dblock/frontrun-dotnet/actions/workflows/test.yml/badge.svg)](https://github.com/dblock/frontrun-dotnet/actions/workflows/test.yml) [![Lint](https://github.com/dblock/frontrun-dotnet/actions/workflows/lint.yml/badge.svg)](https://github.com/dblock/frontrun-dotnet/actions/workflows/lint.yml) [![Package](https://github.com/dblock/frontrun-dotnet/actions/workflows/package.yml/badge.svg)](https://github.com/dblock/frontrun-dotnet/actions/workflows/package.yml) [![Coverage Status](https://coveralls.io/repos/github/dblock/frontrun-dotnet/badge.svg?branch=master)](https://coveralls.io/github/dblock/frontrun-dotnet?branch=master)

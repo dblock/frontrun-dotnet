@@ -19,4 +19,5 @@
 - [#18](https://github.com/dblock/frontrun-dotnet/pull/18): Shrink the demo recordings with `scripts/shrink-demos.cs` - [@dblock](https://github.com/dblock).
 - [#19](https://github.com/dblock/frontrun-dotnet/pull/19): Check the demos against their READMEs in the Package workflow - [@dblock](https://github.com/dblock).
 - [#20](https://github.com/dblock/frontrun-dotnet/pull/20): Release with `nuget-package-release` instead of a release script - [@dblock](https://github.com/dblock).
+- [#21](https://github.com/dblock/frontrun-dotnet/pull/21): Walk through first use in the README and move GitHub Actions, configuration, and limitations into `docs/` - [@dblock](https://github.com/dblock).
 - Your contribution here.

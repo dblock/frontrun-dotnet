@@ -6,7 +6,7 @@ Publication, tags, GitHub Releases, authentication, trusted-publisher setup, and
 
 ## Setup
 
-1. On [nuget.org](https://www.nuget.org), add a trusted publishing policy under the account's **Trusted Publishing** settings. Choose yourself as the package owner and GitHub Actions as the provider, and enter repository owner `dblock`, repository `frontrun-dotnet`, workflow file `release.yml`, and environment `release`. nuget.org matches the reusable workflow that publishes, not the `publish.yml` that calls it. Select **Push** with **Push new packages and package versions**, and list `Frontrun` and `Frontrun.*` as the packages, which nuget.org accepts before they exist.
+1. On [nuget.org](https://www.nuget.org), add a trusted publishing policy under the account's **Trusted Publishing** settings. Choose yourself as the package owner and GitHub Actions as the provider, and enter repository owner `dblock`, repository `frontrun-dotnet`, workflow file `publish.yml`, and environment `release`. Select **Push** with **Push new packages and package versions**, and list `Frontrun` and `Frontrun.*` as the packages, which nuget.org accepts before they exist.
 2. Set the repository variable `NUGET_USER` to the NuGet account name, for example with `gh variable set NUGET_USER --body <nuget-user>`. It is not a secret.
 3. Create the `release` environment, limited to the default branch.
 
@@ -25,7 +25,7 @@ Publication, tags, GitHub Releases, authentication, trusted-publisher setup, and
 2. Dispatch the workflow from `master` with `gh workflow run publish.yml`. Pass `-f version=0.2.0` to release another version than the one in `Directory.Build.props`.
 3. Watch it with `gh run watch`, then check the packages on NuGet, the `v<version>` tag, and the GitHub Release.
 
-The reusable workflow from `nuget-package-release` runs `dotnet test` and packs once. It publishes those exact packages, tags `v<version>`, creates a GitHub Release from the changelog entries, and starts the next patch version. The settings are in `npr.json`, and `build/Release` is the runner whose hook sets the Frontrun package versions in the README, so the release commit documents the version it releases. Update `Directory.Packages.props` and the `tool-ref` in `publish.yml` together when moving to a newer `nuget-package-release`.
+The `nuget-package-release` action in `publish.yml` runs `dotnet test` and packs once. It publishes those exact packages, tags `v<version>`, creates a GitHub Release from the changelog entries, and starts the next patch version. The settings are in `npr.json`, and `build/Release` is the runner whose hook sets the Frontrun package versions in the README, so the release commit documents the version it releases. Update `Directory.Packages.props` and the action version in `publish.yml` together when moving to a newer `nuget-package-release`. The workflow uses the action in its own job, not the reusable workflow, because nuget.org accepts a trusted publishing token only when the calling repository's own workflow file publishes.
 
 To try the release steps on your machine without publishing, run `dotnet run --project build/Release -- prepare` on a clean default branch that matches its remote. It tests, packs, and creates the release commit and tag locally, so undo them afterwards.
 

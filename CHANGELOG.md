@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (Next)
+## 0.1.0 (2026/12/08)
 
 - [#2](https://github.com/dblock/frontrun-dotnet/pull/2): Add the framework-neutral runtime that reads settings, diffs changes, ranks tests, and stores results - [@dblock](https://github.com/dblock).
 - [#4](https://github.com/dblock/frontrun-dotnet/pull/4): Instrument project assemblies in the test output folder to record the lines each test runs - [@dblock](https://github.com/dblock).
@@ -20,4 +20,3 @@
 - [#19](https://github.com/dblock/frontrun-dotnet/pull/19): Check the demos against their READMEs in the Package workflow - [@dblock](https://github.com/dblock).
 - [#20](https://github.com/dblock/frontrun-dotnet/pull/20): Release with `nuget-package-release` instead of a release script - [@dblock](https://github.com/dblock).
 - [#21](https://github.com/dblock/frontrun-dotnet/pull/21): Walk through first use in the README and move GitHub Actions, configuration, and limitations into `docs/` - [@dblock](https://github.com/dblock).
-- Your contribution here.

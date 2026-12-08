@@ -60,7 +60,7 @@ public sealed class XunitSinkTests : IDisposable
     [Fact]
     public void KeepsXunitsOrderWithoutTheProjectDirectory()
     {
-        Assert.Null(FrontrunExecutor.Open(typeof(object).Assembly, new Dictionary<string, string>()));
+        Assert.Null(Session.Open(typeof(object).Assembly, "xunit", "xUnit", new Dictionary<string, string>()));
         Assert.Equal(
             "frontrun: System.Private.CoreLib has no Frontrun.ProjectDirectory metadata, so its folder is unknown. Keeping xUnit's order.\n",
             _log.ToString().ReplaceLineEndings("\n"));

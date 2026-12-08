@@ -49,6 +49,17 @@ Adding a framework package to a test project is the whole setup. Its MSBuild tar
 - A message sink starts each test's coverage scope when its test case starts, and records its result and coverage when it finishes. A test case's key is its display name, so each pre-enumerated theory row is its own test. A failed test makes the run fail, and any other error message, such as a fixture cleanup failure, makes it incomplete.
 - Probes that run with no current scope look up `TestContext.Current`, so a test's constructor and `Dispose` count toward it.
 
+## NUnit
+
+`Frontrun.NUnit` supports NUnit 4 and 5. It builds against NUnit 4.0, and its tests run NUnit 5. Its targets add the assembly attribute `Frontrun`, which is both an `IApplyToTest` and an assembly-level `ITestAction`.
+
+- NUnit applies the attribute to the loaded test tree before it runs. Frontrun loads the plan for the tree's tests and removes the tests that `FRONTRUN_ONLY` skips, and the suites left empty, from the tree.
+- It orders each suite's children by setting NUnit's `Order` property, which NUnit runs before children without one. A suite sorts by its best test. A suite whose children use `[Order]` keeps their order.
+- NUnit reports no source files, so Frontrun reads them from the test assembly's portable PDB, next to it or embedded. PDB paths mapped by `SourceRoot` are not mapped back, so such tests have no file and are ranked by coverage and history only.
+- The test action starts each test's coverage scope before it runs and records its result and coverage after. A test's key is its full name, so each test case of a parameterized test is its own test. Ignored and explicit tests that do not run have no result.
+- Probes that run with no current scope look up NUnit's current test. Code that runs in a fixture's one-time setup or constructor counts toward every test in that fixture.
+- The runner's filter is not known when the tree loads, so a run is full when every runnable test in the tree ran. NUnit also loads the tree to list tests without running them, which prints the `FRONTRUN_ONLY` summary.
+
 ## Data
 
 Each test project runs in its own process, so each keeps its own data in `<TestProject>/obj/frontrun/`, which the standard .NET `.gitignore` already ignores. CI caches `**/obj/frontrun` between builds.

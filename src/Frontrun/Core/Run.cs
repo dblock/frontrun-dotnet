@@ -36,7 +36,7 @@ internal sealed class Run(Settings settings, string framework, Git git, Func<boo
         Recording = _head is not null;
     }
 
-    /// <summary>Records the lines a test ran, by file relative to the repository root.</summary>
+    /// <summary>Records lines a test ran, by file relative to the repository root, adding to any recorded before.</summary>
     public void Covered(string key, string? file, Dictionary<string, int[]> lines)
     {
         if (!Recording)
@@ -46,7 +46,18 @@ internal sealed class Run(Settings settings, string framework, Git git, Func<boo
 
         lock (_lock)
         {
-            _coverage[key] = new TestCoverage(file, lines);
+            if (_coverage.TryGetValue(key, out var previous))
+            {
+                var merged = new Dictionary<string, int[]>(previous.Lines, StringComparer.Ordinal);
+                foreach (var (path, numbers) in lines)
+                {
+                    merged[path] = merged.TryGetValue(path, out var existing) ? [.. existing.Union(numbers).Order()] : numbers;
+                }
+
+                lines = merged;
+            }
+
+            _coverage[key] = new TestCoverage(file ?? previous?.File, lines);
         }
     }
 

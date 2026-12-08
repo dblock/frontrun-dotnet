@@ -12,10 +12,14 @@ Frontrun is not published yet. It will require .NET 10 or newer, Git, and one of
 
 ## Usage
 
-Add `Frontrun.Xunit` to an xUnit v3 test project. NUnit and MSTest are not supported yet.
+Add `Frontrun.Xunit` to an xUnit v3 test project, or `Frontrun.NUnit` to an NUnit test project. MSTest is not supported yet.
 
 ```xml
 <PackageReference Include="Frontrun.Xunit" Version="0.1.0" />
+```
+
+```xml
+<PackageReference Include="Frontrun.NUnit" Version="0.1.0" />
 ```
 
 Run the tests as before. A full run on a clean commit records which lines each test ran. The next run puts the tests that cover your changes, and the tests that failed recently, first.

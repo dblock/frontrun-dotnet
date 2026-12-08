@@ -1,0 +1,6 @@
+<Project>
+  <!-- Makes Frontrun pick and order the project's tests. Set Frontrun to false to turn this off. -->
+  <ItemGroup Condition="'$(Frontrun)' != 'false' and '$(Language)' == 'C#'">
+    <AssemblyAttribute Include="Frontrun.NUnit.FrontrunAttribute" />
+  </ItemGroup>
+</Project>

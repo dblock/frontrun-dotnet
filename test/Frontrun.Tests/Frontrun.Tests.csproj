@@ -7,6 +7,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Build.Utilities.Core" />
     <PackageReference Include="Mono.Cecil" />
+    <!-- The adapter builds against the oldest NUnit it supports, and the tests run the latest. -->
+    <PackageReference Include="NUnit" VersionOverride="5.0.0" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
   </ItemGroup>
@@ -15,6 +17,7 @@
     <Using Include="Frontrun.Core.TestResult" Alias="TestResult" />
     <ProjectReference Include="../../src/Frontrun/Frontrun.csproj" />
     <ProjectReference Include="../../src/Frontrun.Build/Frontrun.Build.csproj" />
+    <ProjectReference Include="../../src/Frontrun.NUnit/Frontrun.NUnit.csproj" />
     <ProjectReference Include="../../src/Frontrun.Xunit/Frontrun.Xunit.csproj" />
     <ProjectReference Include="../Fixtures/Sample/Sample.csproj" />
   </ItemGroup>

@@ -17,4 +17,5 @@
 - [#16](https://github.com/dblock/frontrun-dotnet/pull/16): Add an NUnit demo with a recording - [@dblock](https://github.com/dblock).
 - [#17](https://github.com/dblock/frontrun-dotnet/pull/17): Add an MSTest demo with a recording - [@dblock](https://github.com/dblock).
 - [#18](https://github.com/dblock/frontrun-dotnet/pull/18): Shrink the demo recordings with `scripts/shrink-demos.cs` - [@dblock](https://github.com/dblock).
+- [#19](https://github.com/dblock/frontrun-dotnet/pull/19): Check the demos against their READMEs in the Package workflow - [@dblock](https://github.com/dblock).
 - Your contribution here.

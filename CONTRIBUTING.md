@@ -18,6 +18,7 @@ npm run lint
 dotnet test --coverage --coverage-settings coverage.xml --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
 dotnet pack -c Release -o artifacts/package
 dotnet run scripts/check-package.cs artifacts/package
+dotnet run scripts/check-demos.cs artifacts/package
 ```
 
 Run `dotnet test` and `npm run lint` before every push, including PR updates. With only a newer .NET runtime installed, set `DOTNET_ROLL_FORWARD=Major` to run the .NET 10 tests on it; CI tests .NET 10 and 11 separately.
@@ -65,6 +66,8 @@ Tests follow these rules:
 ## Demos
 
 `demos/` has a demo for each test framework: a small shop with ten tests. Each demo restores Frontrun from the packages packed into `artifacts/package`, through `demos/nuget.config`. See the [demos](demos/README.md) for the steps.
+
+`scripts/check-demos.cs` runs the steps in each demo's README against a copy of the demos in a new Git repository, with the packed packages. It checks that the likely tests are the ones that cover a broken line or are in a changed test file, that full runs put them first with xUnit and NUnit and keep MSTest's order, and that every Frontrun message is in the demo's README. The Package workflow runs it after packing.
 
 Each demo's `demo.gif` and `demo.mp4` are recorded with [VHS](https://github.com/charmbracelet/vhs) from its `demo.tape`. When a change alters the demo output, pack Frontrun, commit the change, run `vhs demo.tape` in each demo's folder, and update the output in the demo's README. Frontrun treats uncommitted files as changes, so record from a clean tree. Then shrink the new recordings once with `dotnet run scripts/shrink-demos.cs`, which needs [ffmpeg](https://ffmpeg.org) and [gifsicle](https://www.lcdf.org/gifsicle/). It drops repeated video frames and compresses each GIF without visible loss. Shrinking a file again loses quality, so run it only on new recordings.
 

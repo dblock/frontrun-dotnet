@@ -4,6 +4,7 @@ Each demo tests the same small shop library in `Shop/`, with items, a cart, a di
 
 - [xUnit v3](xunit/README.md)
 - [NUnit](nunit/README.md)
+- [MSTest](mstest/README.md), which only picks tests
 
 Each demo installs Frontrun from this checkout. `nuget.config` adds `../artifacts/package` as a package source, and restores packages into `.packages/` rather than the global cache, so that a new pack of the same version is used. `Directory.Build.props` and `Directory.Packages.props` keep the repository's own build settings out of the demos. Frontrun records coverage only from a clean working tree, so run the steps in a clean checkout.
 

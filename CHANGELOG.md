@@ -14,4 +14,5 @@
 - [#12](https://github.com/dblock/frontrun-dotnet/pull/12): Start fewer Git processes and overlap the rest, which makes an ordered run about 10% faster - [@dblock](https://github.com/dblock).
 - [#14](https://github.com/dblock/frontrun-dotnet/pull/14): Document output, GitHub Actions caching, configuration, and limitations in the README - [@dblock](https://github.com/dblock).
 - [#15](https://github.com/dblock/frontrun-dotnet/pull/15): Add an xUnit demo with a recording - [@dblock](https://github.com/dblock).
+- [#16](https://github.com/dblock/frontrun-dotnet/pull/16): Add an NUnit demo with a recording - [@dblock](https://github.com/dblock).
 - Your contribution here.

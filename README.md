@@ -16,7 +16,7 @@ failed Shop.Tests.DiscountTests.TakesTenPercentOffLargeOrders (10ms)
 
 ![Frontrun running the likely xUnit tests first](https://raw.githubusercontent.com/dblock/frontrun-dotnet/master/demos/xunit/demo.gif)
 
-The recording breaks a line, runs only the likely tests, then all the tests, and fixes it. See the [demos](demos/README.md) to run it yourself.
+The recording breaks a line, runs only the likely tests, then all the tests, and fixes it. See the [demos](demos/README.md) for xUnit v3 and NUnit to run them yourself.
 
 ## Installation
 

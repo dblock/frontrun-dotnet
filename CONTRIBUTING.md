@@ -62,6 +62,12 @@ Tests follow these rules:
 - Report coverage gaps rather than adding trivial assertions or excluding real code.
 - Use `example.com` addresses in fixtures.
 
+## Demos
+
+`demos/` has a demo for each test framework: a small shop with ten tests. Each demo restores Frontrun from the packages packed into `artifacts/package`, through `demos/nuget.config`. See the [demos](demos/README.md) for the steps.
+
+Each demo's `demo.gif` and `demo.mp4` are recorded with [VHS](https://github.com/charmbracelet/vhs) from its `demo.tape`. When a change alters the demo output, pack Frontrun, commit the change, run `vhs demo.tape` in each demo's folder, and update the output in the demo's README. Frontrun treats uncommitted files as changes, so record from a clean tree.
+
 ## Benchmarks
 
 `bench/Frontrun.Benchmarks` uses [BenchmarkDotNet](https://benchmarkdotnet.org). It generates seeded Git repositories in a temporary folder, with a library, xUnit v3 tests, coverage, and history, and deletes them at the end.

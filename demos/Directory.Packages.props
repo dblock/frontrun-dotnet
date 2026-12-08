@@ -1,0 +1,6 @@
+<Project>
+  <!-- Keeps the repository's central package versions out of the demos. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

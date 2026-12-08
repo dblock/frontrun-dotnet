@@ -14,6 +14,10 @@ frontrun: running 2 of 4 tests: 2 cover changed lines.
 failed Shop.Tests.DiscountTests.TakesTenPercentOffLargeOrders (10ms)
 ```
 
+![Frontrun running the likely xUnit tests first](https://raw.githubusercontent.com/dblock/frontrun-dotnet/master/demos/xunit/demo.gif)
+
+The recording breaks a line, runs only the likely tests, then all the tests, and fixes it. See the [demos](demos/README.md) to run it yourself.
+
 ## Installation
 
 Frontrun requires the .NET 10 SDK or newer, Git, and a C# test project that targets .NET 10 or newer. Add the package for the test framework.

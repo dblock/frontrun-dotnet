@@ -28,15 +28,30 @@ internal sealed partial class Changes
             return;
         }
 
+        // Lists untracked files while Git diffs, and looks for the commit only when the diff fails, which saves a Git process on every run.
+        var untracked = Task.Run(git.Untracked);
+        var sha = store.Baseline!.Sha;
+        var diffs = git.TryDiff(sha);
+        if (diffs is null)
+        {
+            if (!git.EnsureCommit(sha))
+            {
+                Problem = $"the baseline commit {sha[..Math.Min(12, sha.Length)]} is not available";
+                return;
+            }
+
+            diffs = git.Diff(sha);
+        }
+
         _settingsFile = git.Relative(settings.File);
         _dataDir = git.Relative(settings.DataPath);
         _index = new CoverageIndex(store.Coverage);
-        foreach (var diff in git.Diff(store.Baseline!.Sha))
+        foreach (var diff in diffs)
         {
             AddDiff(diff);
         }
 
-        foreach (var path in git.Untracked())
+        foreach (var path in untracked.Result)
         {
             AddNew(path);
         }
@@ -67,13 +82,7 @@ internal sealed partial class Changes
             return problem;
         }
 
-        if (!git.Available)
-        {
-            return "Git is not available";
-        }
-
-        var sha = store.Baseline!.Sha;
-        return git.EnsureCommit(sha) ? null : $"the baseline commit {sha[..Math.Min(12, sha.Length)]} is not available";
+        return git.Available ? null : "Git is not available";
     }
 
     private void AddDiff(FileDiff diff)

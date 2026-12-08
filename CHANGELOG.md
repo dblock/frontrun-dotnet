@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (Next)
+
+- Your contribution here.
+
 ## 0.1.0 (2026/12/08)
 
 - [#2](https://github.com/dblock/frontrun-dotnet/pull/2): Add the framework-neutral runtime that reads settings, diffs changes, ranks tests, and stores results - [@dblock](https://github.com/dblock).

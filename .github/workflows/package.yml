@@ -33,3 +33,5 @@ jobs:
         run: dotnet pack -c Release -o artifacts/package
       - name: Check Packages
         run: dotnet run scripts/check-package.cs artifacts/package
+      - name: Check Demos
+        run: dotnet run scripts/check-demos.cs artifacts/package

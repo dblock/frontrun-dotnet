@@ -1,0 +1,111 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Optional numeric release version, such as 0.2.0. Defaults to the version in Directory.Build.props.
+        type: string
+        required: false
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release Packages
+    if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-latest
+    environment: release
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_ROLL_FORWARD: Major
+      GH_TOKEN: ${{ github.token }}
+      VERSION_INPUT: ${{ inputs.version }}
+    steps:
+      - name: Check Out Default Branch
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - name: Set Up .NET
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 11.0.x
+      - name: Set Up Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Install Dependencies
+        run: npm ci
+      - name: Configure Git Identity
+        run: |
+          git config --local user.name 'github-actions[bot]'
+          git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - name: Prepare Release
+        id: prepare
+        run: |
+          version=$(dotnet run scripts/release.cs prepare "$VERSION_INPUT" "$RUNNER_TEMP/notes.md" | tail -1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Check Version Is Unpublished
+        env:
+          VERSION: ${{ steps.prepare.outputs.version }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "Tag v$VERSION already exists." >&2
+            exit 1
+          fi
+          for id in frontrun frontrun.xunit frontrun.nunit frontrun.mstest; do
+            status=$(curl -s -o /dev/null -w '%{http_code}' "https://api.nuget.org/v3-flatcontainer/$id/$VERSION/$id.nuspec")
+            if [ "$status" != 404 ]; then
+              echo "$id $VERSION is already on NuGet, or NuGet returned $status." >&2
+              exit 1
+            fi
+          done
+      - name: Run Tests
+        run: dotnet test
+      - name: Run Lint
+        run: npm run lint
+      - name: Pack Packages
+        run: dotnet pack -c Release -o artifacts/package
+      - name: Check Packages
+        run: dotnet run scripts/check-package.cs artifacts/package
+      - name: Commit and Tag Release
+        env:
+          VERSION: ${{ steps.prepare.outputs.version }}
+        run: |
+          git commit -q -a -m "Preparing for release, $VERSION."
+          git tag "v$VERSION"
+      - name: Keep Packages
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: packages-${{ steps.prepare.outputs.version }}
+          path: artifacts/package
+          if-no-files-found: error
+      - name: Log In to NuGet
+        id: nuget
+        uses: NuGet/login@v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Publish Packages
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push "artifacts/package/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+      - name: Push Release Commit and Tag
+        env:
+          VERSION: ${{ steps.prepare.outputs.version }}
+        run: git push --atomic origin "HEAD:refs/heads/${{ github.event.repository.default_branch }}" "refs/tags/v$VERSION"
+      - name: Create GitHub Release
+        env:
+          VERSION: ${{ steps.prepare.outputs.version }}
+        run: gh release create "v$VERSION" artifacts/package/*.nupkg --verify-tag --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+      - name: Start Next Version
+        run: |
+          next=$(dotnet run scripts/release.cs next | tail -1)
+          git commit -q -a -m "Preparing for next development iteration, $next."
+          git push origin "HEAD:refs/heads/${{ github.event.repository.default_branch }}"

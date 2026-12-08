@@ -7,4 +7,5 @@
 - [#5](https://github.com/dblock/frontrun-dotnet/pull/5): Add `Frontrun.Xunit`, which picks and orders xUnit v3 tests - [@dblock](https://github.com/dblock).
 - [#6](https://github.com/dblock/frontrun-dotnet/pull/6): Add `Frontrun.NUnit`, which picks and orders NUnit tests - [@dblock](https://github.com/dblock).
 - [#7](https://github.com/dblock/frontrun-dotnet/pull/7): Add `Frontrun.MSTest`, which picks MSTest tests - [@dblock](https://github.com/dblock).
+- [#8](https://github.com/dblock/frontrun-dotnet/pull/8): Release to NuGet from a manually dispatched GitHub Actions workflow with trusted publishing - [@dblock](https://github.com/dblock).
 - Your contribution here.

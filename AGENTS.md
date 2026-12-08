@@ -23,6 +23,7 @@ Read [Contributing](CONTRIBUTING.md) for setup, commands, tests, and PR rules, a
 
 ## Safety
 
+- The Release workflow pushes release commits and tags straight to `master`. Every other change goes through a PR. Keep `scripts/release.cs` and its tests in sync with the changelog format.
 - Do not merge, publish, create release tags, or change repository protections without authorization. See RELEASING.
 - Never force-push `master`.
 - Preserve unrelated changes, and never discard work to clean up.

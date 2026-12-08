@@ -26,13 +26,15 @@ internal sealed class Run(Settings settings, string framework, Git git, Func<boo
             return;
         }
 
-        if (!IsClean())
+        var data = git.Relative(settings.DataPath);
+        var (clean, head) = git.Available ? git.Status(data is null ? [] : [data]) : (false, null);
+        if (!clean)
         {
             Log.WarnOnce("the working tree has changes, so no coverage is recorded.");
             return;
         }
 
-        _head = git.Head();
+        _head = head;
         Recording = _head is not null;
     }
 
@@ -94,11 +96,5 @@ internal sealed class Run(Settings settings, string framework, Git git, Func<boo
                 Log.WarnOnce("no instrumented code was found, so no coverage is recorded.");
             }
         }
-    }
-
-    private bool IsClean()
-    {
-        var data = git.Relative(settings.DataPath);
-        return git.Available && git.IsClean(data is null ? [] : [data]);
     }
 }

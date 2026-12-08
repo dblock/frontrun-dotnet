@@ -29,7 +29,7 @@ public sealed class GitTests : IDisposable
         Assert.Null(git.Root);
         Assert.Null(git.Head());
         Assert.Null(git.Relative(folder.Root));
-        Assert.False(git.IsClean([]));
+        Assert.Equal((false, null), git.Status([]));
         Assert.Empty(git.Untracked());
         Assert.False(git.EnsureCommit("0000000000000000000000000000000000000000"));
         Assert.Throws<FrontrunException>(() => git.Diff("HEAD"));
@@ -49,14 +49,32 @@ public sealed class GitTests : IDisposable
         var sha = _repo.Commit();
         var git = new Git(_repo.Root);
         Assert.Equal(sha, git.Head());
-        Assert.True(git.IsClean([]));
+        Assert.Equal((true, sha), git.Status([]));
         Assert.True(git.EnsureCommit(sha));
         Assert.False(git.EnsureCommit("0000000000000000000000000000000000000000"));
 
         _repo.Write("obj/frontrun/history.json", "{}");
-        Assert.False(git.IsClean([]));
-        Assert.True(git.IsClean(["obj/frontrun"]));
+        Assert.Equal((false, sha), git.Status([]));
+        Assert.Equal((true, sha), git.Status(["obj/frontrun"]));
         Assert.Equal(["obj/frontrun/history.json"], git.Untracked());
+    }
+
+    [Fact]
+    public void ReadsTheStatusOfARepositoryWithoutCommits()
+    {
+        var git = new Git(_repo.Root);
+        Assert.Equal((true, null), git.Status([]));
+        _repo.Write("A.cs", "a\n");
+        Assert.Equal((false, null), git.Status([]));
+    }
+
+    [Fact]
+    public void ReadsTheStatusOnADetachedHead()
+    {
+        _repo.Write("A.cs", "a\n");
+        var sha = _repo.Commit();
+        _repo.Git("checkout", "-q", "--detach");
+        Assert.Equal((true, sha), new Git(_repo.Root).Status([]));
     }
 
     [Fact]

@@ -58,11 +58,31 @@ internal sealed partial class Git
         return ok ? output.Trim() : null;
     }
 
-    /// <summary>Gets whether the working tree has no changes, ignoring the given paths relative to the root.</summary>
-    public bool IsClean(IEnumerable<string> exclude)
+    /// <summary>Gets whether the working tree has no changes, ignoring the given paths relative to the root, and the commit <c>HEAD</c> points at, with one Git process.</summary>
+    public (bool Clean, string? Head) Status(IEnumerable<string> exclude)
     {
-        var (output, ok) = RunInRoot(["status", "--porcelain", "--untracked-files=all", "--", ".", .. exclude.Select(path => $":(exclude){path}")]);
-        return ok && output.Length == 0;
+        var (output, ok) = RunInRoot(["status", "--porcelain=v2", "--branch", "--untracked-files=all", "--", ".", .. exclude.Select(path => $":(exclude){path}")]);
+        if (!ok)
+        {
+            return (false, null);
+        }
+
+        // Header lines start with "# ", and every other line is a change.
+        string? head = null;
+        var clean = true;
+        foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (line.StartsWith("# branch.oid ", StringComparison.Ordinal))
+            {
+                head = line["# branch.oid ".Length..].Trim() is var oid && oid != "(initial)" ? oid : null;
+            }
+            else if (!line.StartsWith("# ", StringComparison.Ordinal))
+            {
+                clean = false;
+            }
+        }
+
+        return (clean, head);
     }
 
     /// <summary>Gets whether a commit exists, after fetching it from origin when it does not.</summary>
@@ -70,10 +90,13 @@ internal sealed partial class Git
         HasCommit(sha) || (RunInRoot("fetch", "--quiet", "--depth=1", "origin", sha).Ok && HasCommit(sha));
 
     /// <summary>Gets the changes from a commit to the working tree, numbered by the lines of that commit.</summary>
-    public IReadOnlyList<FileDiff> Diff(string sha)
+    public IReadOnlyList<FileDiff> Diff(string sha) => TryDiff(sha) ?? throw new FrontrunException($"git diff {sha} failed.");
+
+    /// <summary>Gets the changes from a commit to the working tree, or null when Git fails, such as when the commit is missing.</summary>
+    public IReadOnlyList<FileDiff>? TryDiff(string sha)
     {
         var (output, ok) = RunInRoot("diff", "-U0", "--no-renames", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", sha, "--");
-        return ok ? Parse(output) : throw new FrontrunException($"git diff {sha} failed.");
+        return ok ? Parse(output) : null;
     }
 
     /// <summary>Gets the files Git does not track and does not ignore, relative to the root.</summary>

@@ -124,6 +124,17 @@ Mono.Cecil is used by the MSBuild task only and is not a runtime dependency of t
 
 The benchmarks use BenchmarkDotNet, the standard .NET benchmark library, rather than hand-written timers. They run in process with its in-process toolchain, so each size generates and builds its repository once rather than once per benchmark. The generated repositories are seeded, so every run times the same code, tests, and change. Whole runs start the built test executable, as `dotnet test` does, so they include the cost the user sees: instrumented code, the coverage files, and the plan.
 
+## Performance
+
+Most of a run's own cost is starting Git processes, since each one takes several milliseconds. A run starts as few as it can, and overlaps the rest with other work.
+
+- One `git status --porcelain=v2 --branch` call reads both whether the working tree is clean and the commit it is on, rather than one call for each.
+- The plan diffs against the baseline commit first, and looks for that commit, fetching it if needed, only when the diff fails. Most runs have the commit, so they skip that call.
+- The plan lists untracked files on another thread while Git diffs.
+- The xUnit adapter counts the assembly's tests on another thread while the plan loads, and cancels the count when the plan selects only some tests.
+
+These changes saved about 10% of an ordered run at 1,000 tests. Caching the real path of each folder was rejected, because it made no measurable difference.
+
 ## Logo
 
 The logo in `assets/logo.svg` is a hand-written SVG adapted from the [frontrun-rb](https://github.com/dblock/frontrun-rb) logo, which uses the same MIT license: two chevrons, like a fast-forward button. The red chevron comes first, for the failing tests that run first, and the green one follows, for the tests that pass. The red `#cd0000` and green `#00cd00` are the xterm terminal colors of the Ruby logo. The square is a dark .NET purple, `#1e0f4d`, instead of dark green, so both chevrons keep their contrast. Two chevrons with a gap stay legible down to 16 pixels. Edit the SVG directly; no render step is needed. The README links it from the `master` branch by absolute URL, so it also shows on NuGet, and the packages do not include it.

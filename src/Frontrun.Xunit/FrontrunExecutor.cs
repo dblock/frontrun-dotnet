@@ -15,10 +15,23 @@ internal sealed class FrontrunExecutor(FrontrunTestFramework framework, IXunitTe
             return;
         }
 
+        // Counts the assembly's tests on another thread while the plan loads, since loading the plan mostly waits for Git.
+        using var counting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var count = Task.Run(() => Count(testCases, counting.Token).AsTask(), counting.Token);
         var tests = testCases.Select(testCase => (Key: testCase.TestCaseDisplayName, File: session.Relative(testCase.SourceFilePath))).ToList();
         session.Load(tests, executionOptions.Seed() ?? 0);
         var selected = testCases.Where((_, index) => session.Includes(tests[index].Key, tests[index].File)).ToList();
-        var full = selected.Count == testCases.Count && testCases.Count == await Count(testCases, cancellationToken);
+        bool full;
+        if (selected.Count == testCases.Count)
+        {
+            full = testCases.Count == await count;
+        }
+        else
+        {
+            await counting.CancelAsync();
+            full = false;
+        }
+
         session.Start(full);
 
         var run = new XunitRun(session, selected);

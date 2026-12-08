@@ -187,6 +187,24 @@ public sealed class ChangesTests : IDisposable
     }
 
     [Fact]
+    public void FetchesTheBaselineCommitOfAShallowClone()
+    {
+        _repo.Write("src/App/Calc.cs", Source.Replace("a + b", "b + a", StringComparison.Ordinal));
+        _repo.Commit();
+        using var clone = new TempRepo(init: false);
+        clone.Git("clone", "-q", "--depth=1", new Uri(_repo.Root).AbsoluteUri, ".");
+        var settings = new Settings(clone.PathOf("test/App.Tests"));
+        new Store(settings.DataPath).WriteBaseline(_sha, "xunit", Environment.Version.Major, new()
+        {
+            ["CalcTests.Add"] = new("test/App.Tests/CalcTests.cs", new() { ["src/App/Calc.cs"] = [5] }),
+            ["CalcTests.Sub"] = new("test/App.Tests/CalcTests.cs", new() { ["src/App/Calc.cs"] = [7] }),
+        });
+        var changes = new Changes(settings, new Store(settings.DataPath), new Git(settings.Root), new HashSet<string> { "test/App.Tests/CalcTests.cs" }, Environment.Version.Major);
+        Assert.Null(changes.FullReason);
+        Assert.Equal(["CalcTests.Add"], changes.Affected);
+    }
+
+    [Fact]
     public void ReportsMissingGit()
     {
         using var folder = new TempRepo(init: false);

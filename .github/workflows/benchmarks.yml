@@ -1,0 +1,42 @@
+name: Benchmarks
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  benchmarks:
+    name: Run Quick Benchmarks
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_NOLOGO: true
+      BENCH_PROFILE: quick
+    steps:
+      - name: Check Out Source
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set Up .NET
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: Directory.Packages.props
+      - name: Run Benchmarks
+        run: dotnet run -c Release --project bench/Frontrun.Benchmarks
+      - name: Post Results
+        if: always()
+        run: |
+          shopt -s nullglob
+          for report in artifacts/benchmarks/results/*-report-github.md; do
+            cat "$report" >> "$GITHUB_STEP_SUMMARY"
+            echo >> "$GITHUB_STEP_SUMMARY"
+          done

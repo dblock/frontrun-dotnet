@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Frontrun.Build/Frontrun.Build.csproj" />
     <Project Path="src/Frontrun/Frontrun.csproj" />
+    <Project Path="src/Frontrun.MSTest/Frontrun.MSTest.csproj" />
     <Project Path="src/Frontrun.NUnit/Frontrun.NUnit.csproj" />
     <Project Path="src/Frontrun.Xunit/Frontrun.Xunit.csproj" />
   </Folder>

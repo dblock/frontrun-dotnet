@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>true</IsPackable>
+    <PackageId>Frontrun.MSTest</PackageId>
+    <RootNamespace>Frontrun.MSTest</RootNamespace>
+    <Description>Run only the MSTest tests most likely to fail, based on the code you changed and the tests that failed last time.</Description>
+    <!-- MSTest marks its test filters, which Frontrun uses to skip tests, as experimental. -->
+    <NoWarn>$(NoWarn);MSTESTEXP</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <None Include="../../CHANGELOG.md" Pack="true" PackagePath="/" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="/" />
+    <None Include="build/Frontrun.MSTest.targets" Pack="true" PackagePath="build/" />
+    <None Include="build/Frontrun.MSTest.g.cs" Pack="true" PackagePath="build/" />
+    <Compile Remove="build/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="MSTest.TestFramework" />
+    <ProjectReference Include="../Frontrun/Frontrun.csproj" />
+    <InternalsVisibleTo Include="Frontrun.Tests" />
+  </ItemGroup>
+</Project>

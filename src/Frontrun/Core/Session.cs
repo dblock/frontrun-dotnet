@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Reflection;
 
 namespace Frontrun.Core;
 
@@ -25,6 +26,27 @@ internal sealed class Session
 
     /// <summary>Gets the tests that <c>FRONTRUN_ONLY</c> picks, or null to run every test.</summary>
     public Selection? Selection { get; private set; }
+
+    /// <summary>The assembly metadata that holds the test project's folder, which the build targets add.</summary>
+    public const string ProjectDirectory = "Frontrun.ProjectDirectory";
+
+    /// <summary>Opens a session for the test project that the build targets recorded in a test assembly, or returns null.</summary>
+    /// <param name="assembly">The test assembly.</param>
+    /// <param name="framework">The framework recorded with the coverage, such as <c>xunit</c>.</param>
+    /// <param name="name">The framework's name in messages, such as <c>xUnit</c>.</param>
+    /// <param name="env">The environment, or null for this process's.</param>
+    /// <param name="instrumented">Gets whether instrumented code ran, or null for <see cref="Recorder.Instrumented"/>.</param>
+    public static Session? Open(Assembly assembly, string framework, string name, IReadOnlyDictionary<string, string>? env = null, Func<bool>? instrumented = null)
+    {
+        var root = assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(attribute => attribute.Key == ProjectDirectory)?.Value;
+        if (string.IsNullOrEmpty(root))
+        {
+            Log.WarnOnce($"{assembly.GetName().Name} has no {ProjectDirectory} metadata, so its folder is unknown. Keeping {name}'s order.");
+            return null;
+        }
+
+        return Open(root, framework, name, env, instrumented);
+    }
 
     /// <summary>Opens a session for a test project, or returns null when Frontrun is off or its settings are invalid.</summary>
     /// <param name="root">The test project's folder, which holds <c>frontrun.json</c>.</param>
@@ -79,6 +101,16 @@ internal sealed class Session
 
     /// <summary>Records the lines a test ran and stops attributing hits to it.</summary>
     public void Covered(string key, string? file, Recorder.Scope scope) => _run.Covered(key, file, Recorder.End(scope, Relative));
+
+    /// <summary>Records the lines that ran for several tests, such as in their fixture's setup, and stops attributing hits to them.</summary>
+    public void Covered(IEnumerable<(string Key, string? File)> tests, Recorder.Scope scope)
+    {
+        var lines = Recorder.End(scope, Relative);
+        foreach (var (key, file) in tests)
+        {
+            _run.Covered(key, file, lines);
+        }
+    }
 
     public void Result(string key, string? file, bool passed, double duration) => _run.Result(key, file, passed, duration);
 

@@ -5,4 +5,5 @@
 - [#2](https://github.com/dblock/frontrun-dotnet/pull/2): Add the framework-neutral runtime that reads settings, diffs changes, ranks tests, and stores results - [@dblock](https://github.com/dblock).
 - [#4](https://github.com/dblock/frontrun-dotnet/pull/4): Instrument project assemblies in the test output folder to record the lines each test runs - [@dblock](https://github.com/dblock).
 - [#5](https://github.com/dblock/frontrun-dotnet/pull/5): Add `Frontrun.Xunit`, which picks and orders xUnit v3 tests - [@dblock](https://github.com/dblock).
+- [#6](https://github.com/dblock/frontrun-dotnet/pull/6): Add `Frontrun.NUnit`, which picks and orders NUnit tests - [@dblock](https://github.com/dblock).
 - Your contribution here.

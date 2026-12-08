@@ -47,6 +47,20 @@ public sealed class RunTests : IDisposable
     }
 
     [Fact]
+    public void MergesCoverageRecordedMoreThanOnce()
+    {
+        var run = Run();
+        run.Start(full: true);
+        run.Covered("T1", "T.cs", new() { ["A.cs"] = [3, 1] });
+        run.Covered("T1", null, new() { ["A.cs"] = [2, 3], ["B.cs"] = [4] });
+        run.Finish(complete: true, passed: true);
+        var coverage = new Store(_settings.DataPath).Coverage!["T1"];
+        Assert.Equal("T.cs", coverage.File);
+        Assert.Equal([1, 2, 3], coverage.Lines["A.cs"]);
+        Assert.Equal([4], coverage.Lines["B.cs"]);
+    }
+
+    [Fact]
     public void RecordsResultsOnlyForPartialRuns()
     {
         var run = Run();

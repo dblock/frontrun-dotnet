@@ -15,6 +15,7 @@ Read [Contributing](CONTRIBUTING.md) for setup, commands, tests, and PR rules, a
 - Keep the MSBuild packages at the version the oldest supported SDK ships, 18.0 for .NET 10.
 - Framework adapters go through `Session` in the runtime, which loads the plan, selects tests, and records the run. Keep framework-specific code in the adapter packages.
 - Line numbers in `test/Fixtures/Sample/Shop.cs` are part of the instrumentation tests. Add new code at the end of the file.
+- `Frontrun.NUnit` builds against the oldest supported NUnit, 4.0, in `Directory.Packages.props`. The tests run the latest NUnit through `VersionOverride`, and the package check runs the oldest. Use only NUnit APIs that both have.
 - Never break the user's run: configuration and data errors warn once on standard error and keep the framework's order.
 - Test behavior with real `dotnet test` runs in subprocesses, not mocks alone. Aim for close to full line and branch coverage, and report gaps with reasons.
 - Validate with `dotnet test` and `npm run lint` before every push, and with the package commands in CONTRIBUTING when packaging changes.

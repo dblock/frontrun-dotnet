@@ -1,0 +1,3 @@
+# Shop NUnit Fixture
+
+The NUnit adapter tests copy these files into a temporary Git repository, build them as a library and an NUnit test project that uses Frontrun, and run the tests. Line numbers in `Cart.cs` are part of the tests.

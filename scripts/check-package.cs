@@ -19,6 +19,7 @@ var expected = new Dictionary<string, string[]>(StringComparer.Ordinal)
         "tasks/netstandard2.0/Frontrun.Build.dll", "tasks/netstandard2.0/Mono.Cecil.dll", "tasks/netstandard2.0/Mono.Cecil.Pdb.dll",
         "tasks/netstandard2.0/Mono.Cecil.Rocks.dll", "README.md", "CHANGELOG.md", "LICENSE",
     ],
+    ["Frontrun.NUnit"] = ["lib/net10.0/Frontrun.NUnit.dll", "lib/net10.0/Frontrun.NUnit.xml", "build/Frontrun.NUnit.targets", "README.md", "CHANGELOG.md", "LICENSE"],
     ["Frontrun.Xunit"] = ["lib/net10.0/Frontrun.Xunit.dll", "lib/net10.0/Frontrun.Xunit.xml", "build/Frontrun.Xunit.targets", "README.md", "CHANGELOG.md", "LICENSE"],
 };
 
@@ -81,7 +82,7 @@ static IEnumerable<string> CheckConsumer(string feed, string version)
               <config><add key="globalPackagesFolder" value="{Path.Combine(root, "packages")}" /></config>
               <packageSources><clear /><add key="local" value="{feed}" /><add key="nuget.org" value="https://api.nuget.org/v3/index.json" /></packageSources>
               <packageSourceMapping>
-                <packageSource key="local"><package pattern="Frontrun" /><package pattern="Frontrun.Xunit" /></packageSource>
+                <packageSource key="local"><package pattern="Frontrun" /><package pattern="Frontrun.NUnit" /><package pattern="Frontrun.Xunit" /></packageSource>
                 <packageSource key="nuget.org"><package pattern="*" /></packageSource>
               </packageSourceMapping>
             </configuration>
@@ -133,7 +134,21 @@ static IEnumerable<string> CheckConsumer(string feed, string version)
 
         Console.WriteLine("Checked a consumer that installs Frontrun.");
 
-        foreach (var error in CheckXunit(root, version))
+        var xunit = $"""
+            <PackageReference Include="Frontrun.Xunit" Version="{version}" />
+            <PackageReference Include="xunit.v3" Version="{Package("xunit.v3")}" />
+            """;
+        foreach (var error in CheckFramework(root, "xUnit", "Frontrun.Xunit", xunit, "", "using Xunit;\n\nnamespace Lib.XunitTests;\n\npublic class CalcTests\n{\n    [Fact]\n    public void Add() => Assert.Equal(3, Lib.Calc.Add(1, 2));\n}\n"))
+        {
+            yield return error;
+        }
+
+        var nunit = $"""
+            <PackageReference Include="Frontrun.NUnit" Version="{version}" />
+            <PackageReference Include="NUnit" Version="{Package("NUnit")}" />
+            <PackageReference Include="NUnit3TestAdapter" Version="{Package("NUnit3TestAdapter")}" />
+            """;
+        foreach (var error in CheckFramework(root, "NUnit", "Frontrun.NUnit", nunit, "<EnableNUnitRunner>true</EnableNUnitRunner>", "using NUnit.Framework;\n\nnamespace Lib.NUnitTests;\n\npublic class CalcTests\n{\n    [Test]\n    public void Add() => Assert.That(Lib.Calc.Add(1, 2), Is.EqualTo(3));\n}\n"))
         {
             yield return error;
         }
@@ -144,46 +159,49 @@ static IEnumerable<string> CheckConsumer(string feed, string version)
     }
 }
 
-// Builds an xUnit v3 project that installs Frontrun.Xunit, and checks that a run on a clean commit records coverage.
-static IEnumerable<string> CheckXunit(string root, string version)
+// Builds a test project that installs an adapter, and checks that a run on a clean commit records coverage.
+static IEnumerable<string> CheckFramework(string root, string name, string adapter, string items, string properties, string tests)
 {
-    var xunit = XDocument.Load("Directory.Packages.props").Descendants("PackageVersion").Single(package => (string?)package.Attribute("Include") == "xunit.v3").Attribute("Version")!.Value;
-    Write(root, "Lib.XunitTests/Lib.XunitTests.csproj", $"""
+    var id = "Lib." + name + "Tests";
+    Write(root, $"{id}/{id}.csproj", $"""
         <Project Sdk="Microsoft.NET.Sdk">
-          <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
+          <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType>{properties}</PropertyGroup>
           <ItemGroup>
-            <PackageReference Include="Frontrun.Xunit" Version="{version}" />
-            <PackageReference Include="xunit.v3" Version="{xunit}" />
+            {items}
             <ProjectReference Include="../Lib/Lib.csproj" />
           </ItemGroup>
         </Project>
         """);
-    Write(root, "Lib.XunitTests/CalcTests.cs", "using Xunit;\n\nnamespace Lib.XunitTests;\n\npublic class CalcTests\n{\n    [Fact]\n    public void Add() => Assert.Equal(3, Lib.Calc.Add(1, 2));\n}\n");
+    Write(root, $"{id}/CalcTests.cs", tests);
     Write(root, ".gitignore", "bin/\nobj/\npackages/\n");
-    var project = Path.Combine(root, "Lib.XunitTests");
+    var project = Path.Combine(root, id);
     if (Run(root, "dotnet", "build", project) is { } built)
     {
         yield return built;
         yield break;
     }
 
-    if ((Run(root, "git", "init", "-q") ?? Run(root, "git", "add", ".") ?? Run(root, "git", "-c", "user.name=Frontrun", "-c", "user.email=frontrun@example.com", "commit", "-q", "-m", "Consumer.")) is { } git)
+    if ((Run(root, "git", "init", "-q") ?? Run(root, "git", "add", ".") ?? Run(root, "git", "-c", "user.name=Frontrun", "-c", "user.email=frontrun@example.com", "commit", "-q", "-m", $"Add {name}.")) is { } git)
     {
         yield return git;
         yield break;
     }
 
-    if (Run(root, "dotnet", Path.Combine(project, "bin", "Debug", "net10.0", "Lib.XunitTests.dll")) is { } ran)
+    if (Run(root, "dotnet", Path.Combine(project, "bin", "Debug", "net10.0", id + ".dll")) is { } ran)
     {
         yield return ran;
     }
     else if (!File.Exists(Path.Combine(project, "obj", "frontrun", "baseline.json")))
     {
-        yield return "The xUnit consumer's run recorded no coverage.";
+        yield return $"The {name} consumer's run recorded no coverage.";
     }
 
-    Console.WriteLine("Checked a consumer that installs Frontrun.Xunit.");
+    Console.WriteLine($"Checked a consumer that installs {adapter}.");
 }
+
+// Gets a package's version from the repository's central package versions.
+static string Package(string id) =>
+    XDocument.Load("Directory.Packages.props").Descendants("PackageVersion").Single(package => (string?)package.Attribute("Include") == id).Attribute("Version")!.Value;
 
 static void Write(string root, string path, string text)
 {

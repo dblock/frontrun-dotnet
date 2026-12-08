@@ -1,4 +1,3 @@
-using System.Reflection;
 using Frontrun.Core;
 using Xunit.Sdk;
 using Xunit.v3;
@@ -8,12 +7,9 @@ namespace Frontrun.Xunit;
 /// <summary>Picks and orders the test cases, and records their results and coverage.</summary>
 internal sealed class FrontrunExecutor(FrontrunTestFramework framework, IXunitTestAssembly testAssembly) : XunitTestFrameworkExecutor(testAssembly)
 {
-    /// <summary>The assembly metadata that holds the test project's folder.</summary>
-    public const string ProjectDirectory = "Frontrun.ProjectDirectory";
-
     public override async ValueTask RunTestCases(IReadOnlyCollection<IXunitTestCase> testCases, IMessageSink executionMessageSink, ITestFrameworkExecutionOptions executionOptions, CancellationToken cancellationToken)
     {
-        if (Open(TestAssembly.Assembly) is not { } session)
+        if (Session.Open(TestAssembly.Assembly, "xunit", "xUnit") is not { } session)
         {
             await base.RunTestCases(testCases, executionMessageSink, executionOptions, cancellationToken);
             return;
@@ -40,19 +36,6 @@ internal sealed class FrontrunExecutor(FrontrunTestFramework framework, IXunitTe
         }
 
         session.Finish(complete: full && !sink.Errors && !cancellationToken.IsCancellationRequested, passed: !sink.Failed && !sink.Errors);
-    }
-
-    /// <summary>Opens a session for the test project that the build targets recorded in the assembly.</summary>
-    internal static Session? Open(Assembly assembly, IReadOnlyDictionary<string, string>? env = null, Func<bool>? instrumented = null)
-    {
-        var root = assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(attribute => attribute.Key == ProjectDirectory)?.Value;
-        if (string.IsNullOrEmpty(root))
-        {
-            Log.WarnOnce($"{assembly.GetName().Name} has no {ProjectDirectory} metadata, so its folder is unknown. Keeping xUnit's order.");
-            return null;
-        }
-
-        return Session.Open(root, "xunit", "xUnit", env, instrumented);
     }
 
     /// <summary>Counts the test cases in the assembly, enumerating theories the same way as the test cases about to run.</summary>

@@ -1,6 +1,6 @@
 # Design
 
-Frontrun orders and selects tests inside a project's own xUnit v3, NUnit, or MSTest run, so the tests most likely to fail run first. It is not a test runner, a remote service, or a test sharding tool. It ports the design of [frontrun-rb](https://github.com/dblock/frontrun-rb) and [frontrun-js](https://github.com/dblock/frontrun-js). This document records the agreed design; parts of it are not implemented yet.
+Frontrun orders and selects tests inside a project's own xUnit v3, NUnit, or MSTest run, so the tests most likely to fail run first. It is not a test runner, a remote service, or a test sharding tool. It ports the design of [frontrun-rb](https://github.com/dblock/frontrun-rb) and [frontrun-js](https://github.com/dblock/frontrun-js). This document records the current design and its rationale. See the [README](README.md) for user-facing options and limitations.
 
 ## Goals
 
@@ -99,7 +99,7 @@ Frontrun diffs the baseline commit against the working tree with `git diff -U0`,
 
 - Hunks of only blank lines and C# comments are ignored.
 - A pure insertion maps to the lines on both sides of it.
-- A changed line that no test ran, a changed line that ran outside tests, a new source file, a file that is not C#, and a `full_run` path mean every test is likely. The default `full_run` paths are MSBuild and NuGet files such as `*.csproj`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, and `packages.lock.json`, and test configuration such as `*.runsettings` and `xunit.runner.json`.
+- A changed line that no test ran, a changed line that ran outside tests, a new source file, a file that is not C#, and a `fullRun` path mean every test is likely. The default `fullRun` paths are MSBuild and NuGet files such as `*.csproj`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, and `packages.lock.json`, and test configuration such as `*.runsettings` and `xunit.runner.json`.
 - Renames count as a deleted file and a new file.
 
 Lines that are not executable, such as signatures, attributes, and fields, have no sequence point, so changing them alone means a full run. Constants are inlined into their callers, so coverage cannot tell who uses one.

@@ -1,6 +1,6 @@
 # Design
 
-Frontrun orders and selects tests inside a project's own xUnit v3, NUnit, or MSTest run, so the tests most likely to fail run first. It is not a test runner, a remote service, or a test sharding tool. It ports the design of [frontrun-rb](https://github.com/dblock/frontrun-rb) and [frontrun-js](https://github.com/dblock/frontrun-js). This document records the current design and its rationale. See the [README](README.md) for user-facing options and limitations.
+Frontrun orders and selects tests inside a project's own xUnit v3, NUnit, or MSTest run, so the tests most likely to fail run first. It is not a test runner, a remote service, or a test sharding tool. It ports the design of [frontrun-rb](https://github.com/dblock/frontrun-rb) and [frontrun-js](https://github.com/dblock/frontrun-js). This document records the current design and its rationale. See the [README](README.md) and the pages in `docs/` for user-facing options and limitations.
 
 ## Goals
 
@@ -30,7 +30,7 @@ Frontrun records per-test line coverage during normal runs, keeps the project's 
 
 ## Runtime
 
-Test projects must target .NET 10 or newer and use xUnit v3 `>=4.0 <5`, NUnit `>=4.0 <6`, or MSTest `>=4.3 <5`, on VSTest or Microsoft.Testing.Platform. The MSBuild task targets `netstandard2.0`, so that both `dotnet build` and Visual Studio's MSBuild load it.
+Test projects must target .NET 10 or newer and use xUnit v3 `>=4.0.4 <5`, NUnit `>=4.0.1 <6`, or MSTest `>=4.3.0 <5`, on VSTest or Microsoft.Testing.Platform. The MSBuild task targets `netstandard2.0`, so that both `dotnet build` and Visual Studio's MSBuild load it.
 
 ## Packages
 

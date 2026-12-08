@@ -27,7 +27,10 @@ Run `dotnet test` and `npm run lint` before every push, including PR updates. Wi
 
 - `npm run lint:code` checks C# formatting and code style with `dotnet format --verify-no-changes`. Builds also treat warnings as errors.
 - `npm run lint:markdown` checks Markdown structure, links, title-case headings, single-line paragraphs, and US English spelling with software terms and the reviewed `.spellcheck.txt`. Fix typos rather than adding them to the vocabulary.
-- `npm run lint:docs` runs `scripts/check-docs.cs`, which checks examples in Markdown against the code. XML and JSON examples must parse. Frontrun package references must name a packed package at the latest released version, or at the next version before the first release. Every `FRONTRUN` variable, and every value a variable is set to, must appear as a string literal in `src`.
+- `npm run lint:docs` runs `scripts/check-docs.cs`, which checks examples in Markdown against the code:
+  - XML and JSON examples must parse.
+  - Frontrun package references must name a packed package at the latest released version, or at the next version before the first release.
+  - Every `FRONTRUN` variable, and every value a variable is set to, must appear as a string literal in `src`.
 
 Keep Markdown paragraphs on one source line. Use title case for Markdown headings and for YAML workflow, job, and step display names, preserving proper names, acronyms, identifiers, and expressions. YAML display names are a convention without a checker.
 

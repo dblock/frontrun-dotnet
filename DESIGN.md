@@ -119,3 +119,7 @@ Within a tier, shorter tests run first, and a CRC-32 of the run's seed and the t
 ## Libraries
 
 Mono.Cecil is used by the MSBuild task only and is not a runtime dependency of test projects. The task compiles against MSBuild 18.0, which the .NET 10 SDK ships, so every supported SDK loads it. The runtime uses the .NET base class library for JSON, compression, and processes. It computes CRC-32 itself, because the base class library has none outside the System.IO.Hashing package.
+
+## Logo
+
+The logo in `assets/logo.svg` is a hand-written SVG adapted from the [frontrun-rb](https://github.com/dblock/frontrun-rb) logo, which uses the same MIT license: two chevrons, like a fast-forward button. The red chevron comes first, for the failing tests that run first, and the green one follows, for the tests that pass. The red `#cd0000` and green `#00cd00` are the xterm terminal colors of the Ruby logo. The square is a dark .NET purple, `#1e0f4d`, instead of dark green, so both chevrons keep their contrast. Two chevrons with a gap stay legible down to 16 pixels. Edit the SVG directly; no render step is needed. The README links it from the `master` branch by absolute URL, so it also shows on NuGet, and the packages do not include it.

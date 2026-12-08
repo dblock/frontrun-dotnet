@@ -4,6 +4,7 @@ MSTest
 NUnit
 PDB
 PDBs
+SVG
 TestDetta
 TestTrace
 cobertura

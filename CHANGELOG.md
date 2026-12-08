@@ -9,4 +9,5 @@
 - [#7](https://github.com/dblock/frontrun-dotnet/pull/7): Add `Frontrun.MSTest`, which picks MSTest tests - [@dblock](https://github.com/dblock).
 - [#8](https://github.com/dblock/frontrun-dotnet/pull/8): Release to NuGet from a manually dispatched GitHub Actions workflow with trusted publishing - [@dblock](https://github.com/dblock).
 - [#9](https://github.com/dblock/frontrun-dotnet/pull/9): Check documentation examples, package versions, and settings against the code - [@dblock](https://github.com/dblock).
+- [#10](https://github.com/dblock/frontrun-dotnet/pull/10): Add a logo - [@dblock](https://github.com/dblock).
 - Your contribution here.

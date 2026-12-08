@@ -19,6 +19,7 @@ Read [Contributing](CONTRIBUTING.md) for setup, commands, tests, and PR rules, a
 - `Frontrun.MSTest` builds against the oldest supported MSTest, 4.3, in the same way. Keep MSTest hooks in `build/Frontrun.MSTest.g.cs` thin, and keep its logic in the library.
 - Never break the user's run: configuration and data errors warn once on standard error and keep the framework's order.
 - Test behavior with real `dotnet test` runs in subprocesses, not mocks alone. Aim for close to full line and branch coverage, and report gaps with reasons.
+- Benchmarks live in `bench/`. Keep them working, and report measured before-and-after numbers from them for performance changes.
 - Validate with `dotnet test` and `npm run lint` before every push, and with the package commands in CONTRIBUTING when packaging changes.
 
 ## Safety

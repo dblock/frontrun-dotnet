@@ -12,6 +12,7 @@
     <PackageReference Include="Mono.Cecil" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Frontrun.Benchmarks" />
     <InternalsVisibleTo Include="Frontrun.Tests" />
   </ItemGroup>
 </Project>

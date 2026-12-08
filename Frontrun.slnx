@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/bench/">
+    <Project Path="bench/Frontrun.Benchmarks/Frontrun.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Frontrun.Build/Frontrun.Build.csproj" />
     <Project Path="src/Frontrun/Frontrun.csproj" />

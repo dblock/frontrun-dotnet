@@ -32,6 +32,7 @@ Continuous integration has these conventions:
 - Each matrix uses one `matrix.entry` array of explicit inline combinations, without `include` or `exclude`.
 - Test runs on .NET 10 and 11, and on Linux, macOS, and Windows, and reports coverage to Coveralls.
 - Package packs the packages once and validates those exact files.
+- Benchmarks runs the quick benchmark profile and posts its tables to the job summary.
 - No Danger checks are configured.
 
 ## Tests
@@ -47,6 +48,24 @@ Tests live in `test/` and use xUnit v3 on Microsoft.Testing.Platform. `test/Fron
 - `scripts/check-package.cs` builds a library and test projects that install the packed packages from a local feed. It checks that only the test output's copy of the library is instrumented, and that an xUnit v3 project with `Frontrun.Xunit`, an NUnit project with `Frontrun.NUnit`, and an MSTest project with `Frontrun.MSTest`, on the oldest supported NUnit and MSTest, record coverage.
 
 Add focused behavioral tests for new or fixed behavior, including errors and edge cases, and prefer real `dotnet test` subprocesses and installed-package fixtures over mocks. Aim for coverage close to 100% of runtime code, inspect line and branch coverage with the coverage command above, which leaves out generated code through `coverage.xml`, and report gaps rather than adding trivial assertions or excluding real code. Use `example.com` addresses in fixtures.
+
+## Benchmarks
+
+`bench/Frontrun.Benchmarks` uses [BenchmarkDotNet](https://benchmarkdotnet.org). It generates seeded Git repositories in a temporary folder, with a library, xUnit v3 tests, coverage, and history, and deletes them at the end.
+
+```sh
+dotnet run -c Release --project bench/Frontrun.Benchmarks
+BENCH_PROFILE=quick dotnet run -c Release --project bench/Frontrun.Benchmarks
+dotnet run -c Release --project bench/Frontrun.Benchmarks -- --filter '*PhaseBenchmarks*'
+```
+
+- `PhaseBenchmarks` times each phase in process at 100, 1,000, and 5,000 tests: reading the data, indexing the coverage, loading the plan, ranking, recording one test, and writing the baseline.
+- `RunBenchmarks` builds the generated project and times whole runs at 100 and 1,000 tests: without Frontrun, recording a baseline, ordering by a change, and with `FRONTRUN_ONLY=affected`. It also times instrumenting the library.
+- `BENCH_PROFILE=quick` runs fewer sizes and iterations. CI runs it once and posts the tables to the job summary, without thresholds, because runners vary.
+- Before timing, each benchmark checks its results: the plan finds the tests that call the changed methods, they run first, and recording finds the lines a test ran. A failed check fails the benchmark and the command.
+- Results are in `artifacts/benchmarks/results`.
+
+To compare a change, run the same command on the base branch and on the change on the same idle machine, alternating several times, and compare medians.
 
 ## Pull Requests
 

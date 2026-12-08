@@ -19,6 +19,7 @@
     <ProjectReference Include="../Frontrun.Build/Frontrun.Build.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Frontrun.Benchmarks" />
     <InternalsVisibleTo Include="Frontrun.Tests" />
     <InternalsVisibleTo Include="Frontrun.NUnit" />
     <InternalsVisibleTo Include="Frontrun.MSTest" />

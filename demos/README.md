@@ -15,4 +15,4 @@ dotnet pack -c Release -o artifacts/package
 rm -rf demos/.packages/frontrun*
 ```
 
-Each demo has a `demo.gif` and a `demo.mp4`, recorded with [VHS](https://github.com/charmbracelet/vhs) from its `demo.tape`. To record them again, pack Frontrun, commit any changes, then run `vhs demo.tape` in the demo's folder and commit the result.
+Each demo has a `demo.gif` and a `demo.mp4`, recorded with [VHS](https://github.com/charmbracelet/vhs) from its `demo.tape`. To record them again, pack Frontrun, commit any changes, then run `vhs demo.tape` in the demo's folder. Shrink the new recordings once with `dotnet run scripts/shrink-demos.cs` from the repository root, as [Contributing](../CONTRIBUTING.md#demos) says, and commit the result.

@@ -66,7 +66,7 @@ Tests follow these rules:
 
 `demos/` has a demo for each test framework: a small shop with ten tests. Each demo restores Frontrun from the packages packed into `artifacts/package`, through `demos/nuget.config`. See the [demos](demos/README.md) for the steps.
 
-Each demo's `demo.gif` and `demo.mp4` are recorded with [VHS](https://github.com/charmbracelet/vhs) from its `demo.tape`. When a change alters the demo output, pack Frontrun, commit the change, run `vhs demo.tape` in each demo's folder, and update the output in the demo's README. Frontrun treats uncommitted files as changes, so record from a clean tree.
+Each demo's `demo.gif` and `demo.mp4` are recorded with [VHS](https://github.com/charmbracelet/vhs) from its `demo.tape`. When a change alters the demo output, pack Frontrun, commit the change, run `vhs demo.tape` in each demo's folder, and update the output in the demo's README. Frontrun treats uncommitted files as changes, so record from a clean tree. Then shrink the new recordings once with `dotnet run scripts/shrink-demos.cs`, which needs [ffmpeg](https://ffmpeg.org) and [gifsicle](https://www.lcdf.org/gifsicle/). It drops repeated video frames and compresses each GIF without visible loss. Shrinking a file again loses quality, so run it only on new recordings.
 
 ## Benchmarks
 

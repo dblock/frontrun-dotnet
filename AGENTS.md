@@ -24,6 +24,7 @@ Read [Contributing](CONTRIBUTING.md) for setup, commands, tests, and PR rules, a
 
 ## Safety
 
+- Do not drop runtimes, operating systems, coverage, or package checks from CI to save time. Keep a CI change made for speed only when step times across several runs show that it helps.
 - The Release workflow pushes release commits and tags straight to `master`. Every other change goes through a PR. Keep `scripts/release.cs`, `scripts/check-docs.cs`, and their tests in sync with the changelog format.
 - Do not merge, publish, create release tags, or change repository protections without authorization. See RELEASING.
 - Never force-push `master`.

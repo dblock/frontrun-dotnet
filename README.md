@@ -1,4 +1,4 @@
-<img src="https://raw.githubusercontent.com/dblock/frontrun-dotnet/master/assets/logo.svg" alt="Two chevrons, red then green, on a dark purple square" width="160">
+<img src="https://raw.githubusercontent.com/dblock/frontrun-dotnet/master/assets/logo.svg" alt="Two chevrons, red then green, on a dark purple square" width="80">
 
 # Frontrun
 

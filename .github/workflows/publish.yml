@@ -12,11 +12,22 @@ permissions:
   contents: write
   id-token: write
 
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   release:
     name: Release Packages
-    uses: dblock/nuget-package-release/.github/workflows/release.yml@v0.1.0
-    with:
-      tool-ref: v0.1.0
-      version: ${{ inputs.version }}
-      nuget-user: ${{ vars.NUGET_USER }}
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - name: Check Out Repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Release
+        uses: dblock/nuget-package-release@v0.1.0
+        with:
+          version: ${{ inputs.version }}
+          nuget-user: ${{ vars.NUGET_USER }}

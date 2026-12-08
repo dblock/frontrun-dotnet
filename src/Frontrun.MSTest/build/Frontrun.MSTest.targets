@@ -1,0 +1,6 @@
+<Project>
+  <!-- Makes Frontrun pick the project's tests and record their coverage. Set Frontrun to false to turn this off. -->
+  <ItemGroup Condition="'$(Frontrun)' != 'false' and '$(Language)' == 'C#'">
+    <Compile Include="$(MSBuildThisFileDirectory)Frontrun.MSTest.g.cs" Visible="false" />
+  </ItemGroup>
+</Project>

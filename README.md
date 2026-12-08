@@ -8,11 +8,11 @@ Frontrun will drop into xUnit v3, NUnit, and MSTest test projects. Add the packa
 
 ## Installation
 
-Frontrun is not published yet. It will require .NET 10 or newer, Git, and one of xUnit v3 4, NUnit 4 or 5, or MSTest 4.
+Frontrun is not published yet. It will require .NET 10 or newer, Git, and one of xUnit v3 4, NUnit 4 or 5, or MSTest 4.3 or newer.
 
 ## Usage
 
-Add `Frontrun.Xunit` to an xUnit v3 test project, or `Frontrun.NUnit` to an NUnit test project. MSTest is not supported yet.
+Add `Frontrun.Xunit` to an xUnit v3 test project, `Frontrun.NUnit` to an NUnit test project, or `Frontrun.MSTest` to an MSTest test project.
 
 ```xml
 <PackageReference Include="Frontrun.Xunit" Version="0.1.0" />
@@ -22,13 +22,17 @@ Add `Frontrun.Xunit` to an xUnit v3 test project, or `Frontrun.NUnit` to an NUni
 <PackageReference Include="Frontrun.NUnit" Version="0.1.0" />
 ```
 
+```xml
+<PackageReference Include="Frontrun.MSTest" Version="0.1.0" />
+```
+
 Run the tests as before. A full run on a clean commit records which lines each test ran. The next run puts the tests that cover your changes, and the tests that failed recently, first.
 
 ```sh
 dotnet test
 ```
 
-Set `FRONTRUN_ONLY=likely` to run only the tests that cover a change or failed recently, or `FRONTRUN_ONLY=affected` to run only the tests that cover a change. Set `FRONTRUN=false` to turn Frontrun off for a run.
+Set `FRONTRUN_ONLY=likely` to run only the tests that cover a change or failed recently, or `FRONTRUN_ONLY=affected` to run only the tests that cover a change. Set `FRONTRUN=false` to turn Frontrun off for a run. MSTest has no way to change the order of tests, so with MSTest Frontrun keeps MSTest's order and only picks tests with `FRONTRUN_ONLY`.
 
 ```sh
 FRONTRUN_ONLY=likely dotnet test

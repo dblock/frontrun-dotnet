@@ -30,7 +30,7 @@ Frontrun records per-test line coverage during normal runs, keeps the project's 
 
 ## Runtime
 
-Test projects must target .NET 10 or newer and use xUnit v3 `>=4.0 <5`, NUnit `>=4.0 <6`, or MSTest `>=4.0 <5`, on VSTest or Microsoft.Testing.Platform. The MSBuild task targets `netstandard2.0`, so that both `dotnet build` and Visual Studio's MSBuild load it.
+Test projects must target .NET 10 or newer and use xUnit v3 `>=4.0 <5`, NUnit `>=4.0 <6`, or MSTest `>=4.3 <5`, on VSTest or Microsoft.Testing.Platform. The MSBuild task targets `netstandard2.0`, so that both `dotnet build` and Visual Studio's MSBuild load it.
 
 ## Packages
 
@@ -59,6 +59,17 @@ Adding a framework package to a test project is the whole setup. Its MSBuild tar
 - The test action starts each test's coverage scope before it runs and records its result and coverage after. A test's key is its full name, so each test case of a parameterized test is its own test. Ignored and explicit tests that do not run have no result.
 - Probes that run with no current scope look up NUnit's current test. Code that runs in a fixture's one-time setup or constructor counts toward every test in that fixture.
 - The runner's filter is not known when the tree loads, so a run is full when every runnable test in the tree ran. NUnit also loads the tree to list tests without running them, which prints the `FRONTRUN_ONLY` summary.
+
+## MSTest
+
+`Frontrun.MSTest` supports MSTest 4.3 and newer, which added test filters. It builds against MSTest 4.3, and its tests run the latest. Its targets add a source file, `Frontrun.MSTest.g.cs`, to the test project, rather than an assembly attribute, because MSTest finds global hooks only in test classes of the test assembly.
+
+- MSTest has no public way to order tests, so Frontrun keeps MSTest's order and only picks tests. `FRONTRUN_ONLY` still runs only the likely or affected tests.
+- The file registers a test filter with `TestFilterProvider`, which MSTest marks experimental, so the file suppresses `MSTESTEXP`. MSTest asks the filter about each test before its class loads, and the filter skips the tests that `FRONTRUN_ONLY` does not pick, which MSTest reports as skipped. A project that registers its own test filter gets a duplicate attribute error, CS0579, and must set `Frontrun` to `false`.
+- MSTest asks about tests one at a time, so the first question loads the plan for every test method that the test assembly declares, found by reflection. Files come from the portable PDB, as for NUnit.
+- The file's `[GlobalTestInitialize]` and `[GlobalTestCleanup]` hooks start each test's coverage scope and record its result and coverage. They run around the test class's constructor, so it counts toward the test. A test's key is its class's full name and its method's name, so data rows and overloads count as one test.
+- A class's `[ClassInitialize]` runs before its first test starts, so its lines run outside tests, and a change to them runs every test.
+- MSTest has no hook after the last test that a package can add without clashing with the project's own `[AssemblyCleanup]`, so the run ends when the test host process exits. A run is full when every test method without `[Ignore]` or another condition attribute started.
 
 ## Data
 

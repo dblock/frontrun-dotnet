@@ -6,7 +6,7 @@ Publication, tags, GitHub Releases, authentication, trusted-publisher setup, and
 
 ## Setup
 
-1. On [nuget.org](https://www.nuget.org), add a trusted publishing policy under the account's **Trusted Publishing** settings, for repository owner `dblock`, repository `frontrun-dotnet`, workflow file `publish.yml`, and environment `release`.
+1. On [nuget.org](https://www.nuget.org), add a trusted publishing policy under the account's **Trusted Publishing** settings. Choose yourself as the package owner and GitHub Actions as the provider, and enter repository owner `dblock`, repository `frontrun-dotnet`, workflow file `release.yml`, and environment `release`. nuget.org matches the reusable workflow that publishes, not the `publish.yml` that calls it. Select **Push** with **Push new packages and package versions**, and list `Frontrun` and `Frontrun.*` as the packages, which nuget.org accepts before they exist.
 2. Set the repository variable `NUGET_USER` to the NuGet account name, for example with `gh variable set NUGET_USER --body <nuget-user>`. It is not a secret.
 3. Create the `release` environment, limited to the default branch.
 

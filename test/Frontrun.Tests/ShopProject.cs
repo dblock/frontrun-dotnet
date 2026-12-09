@@ -14,13 +14,15 @@ public abstract class ShopProject : IDisposable
     /// <param name="items">The test project's framework package references and other items.</param>
     /// <param name="files">Other files to write, by path from the repository root.</param>
     /// <param name="properties">Other test project properties.</param>
-    protected ShopProject(string fixture, string adapter, string items, (string Path, string Content)[] files, string properties = "")
+    /// <param name="libraries">Other Frontrun assemblies that the test project references.</param>
+    protected ShopProject(string fixture, string adapter, string items, (string Path, string Content)[] files, string properties = "", string[]? libraries = null)
     {
         Fixture = Path.Combine(InstrumentedSample.Root, "test", "Fixtures", fixture);
         Repo = new TempRepo();
         var tools = Repo.PathOf("tools");
         Directory.CreateDirectory(tools);
-        foreach (var file in new[] { "Frontrun.dll", $"{adapter}.dll", "Frontrun.Build.dll", "Mono.Cecil.dll", "Mono.Cecil.Pdb.dll", "Mono.Cecil.Rocks.dll" })
+        var assemblies = new[] { "Frontrun.dll", $"{adapter}.dll", "Frontrun.Build.dll", "Mono.Cecil.dll", "Mono.Cecil.Pdb.dll", "Mono.Cecil.Rocks.dll" }.Concat(libraries ?? []).ToArray();
+        foreach (var file in assemblies)
         {
             File.Copy(Path.Combine(AppContext.BaseDirectory, file), Path.Combine(tools, file));
         }
@@ -44,6 +46,7 @@ public abstract class ShopProject : IDisposable
                     {items}
                     <Reference Include="{tools}/Frontrun.dll" />
                     <Reference Include="{tools}/{adapter}.dll" />
+                    {string.Concat((libraries ?? []).Select(library => $"<Reference Include=\"{tools}/{library}\" />"))}
                     <ProjectReference Include="../Shop/Shop.csproj" />
                   </ItemGroup>
                   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
@@ -72,6 +75,9 @@ public abstract class ShopProject : IDisposable
 
     public string Head { get; }
 
+    /// <summary>Gets or sets the arguments that run the test project, such as <c>test</c> to run it on VSTest. The default runs its executable.</summary>
+    public string[] Command { get; protected set; } = [];
+
     public string Data => Repo.PathOf("Shop.Tests/obj/frontrun");
 
     /// <summary>Gets the version of the package that holds a type, such as the framework this repository tests with.</summary>
@@ -94,7 +100,7 @@ public abstract class ShopProject : IDisposable
     {
         var order = Path.Combine(Path.GetTempPath(), "frontrun-tests", Guid.NewGuid().ToString("N") + ".txt");
         var variables = new Dictionary<string, string>(env ?? new Dictionary<string, string>()) { ["ORDER_FILE"] = order };
-        var (code, output) = Dotnet(variables, [Repo.PathOf("Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll"), .. args]);
+        var (code, output) = Dotnet(variables, [.. Command, Repo.PathOf("Shop.Tests/bin/Debug/net10.0/Shop.Tests.dll"), .. args]);
         var ran = File.Exists(order) ? File.ReadAllLines(order) : [];
         File.Delete(order);
         return (code, output, ran);

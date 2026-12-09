@@ -7,6 +7,7 @@
     <Description>Run only the MSTest tests most likely to fail, based on the code you changed and the tests that failed last time.</Description>
     <!-- MSTest marks its test filters, which Frontrun uses to skip tests, as experimental. -->
     <NoWarn>$(NoWarn);MSTESTEXP</NoWarn>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);FrontrunPackMSTest3</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="/" />
@@ -14,11 +15,23 @@
     <None Include="../../LICENSE" Pack="true" PackagePath="/" />
     <None Include="build/Frontrun.MSTest.targets" Pack="true" PackagePath="build/" />
     <None Include="build/Frontrun.MSTest.g.cs" Pack="true" PackagePath="build/" />
+    <None Include="build/Frontrun.MSTest.V3.g.cs" Pack="true" PackagePath="build/" />
     <Compile Remove="build/**" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="MSTest.TestFramework" />
+    <!-- The package does not depend on MSTest, so that a project on MSTest 3.9.3 or newer resolves its own version. -->
+    <PackageReference Include="MSTest.TestFramework" PrivateAssets="all" />
     <ProjectReference Include="../Frontrun/Frontrun.csproj" />
+    <ProjectReference Include="../Frontrun.MSTest.V3/Frontrun.MSTest.V3.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <InternalsVisibleTo Include="Frontrun.Tests" />
   </ItemGroup>
+  <!-- MSTest 3 names its assemblies differently, so the package also carries a second build of the hooks, which only an MSTest 3 project's generated file uses. -->
+  <Target Name="FrontrunPackMSTest3">
+    <MSBuild Projects="../Frontrun.MSTest.V3/Frontrun.MSTest.V3.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" PropertyName="_FrontrunMSTest3Path" />
+    </MSBuild>
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(_FrontrunMSTest3Path);$([System.IO.Path]::ChangeExtension($(_FrontrunMSTest3Path), '.xml'))" PackagePath="lib/$(TargetFramework)/" />
+    </ItemGroup>
+  </Target>
 </Project>

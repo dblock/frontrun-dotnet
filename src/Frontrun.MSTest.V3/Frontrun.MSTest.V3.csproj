@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Frontrun.MSTest.V3</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- MSTest 3 names its assemblies differently from MSTest 4, so Frontrun.MSTest ships this second build of its hooks for MSTest 3. -->
+    <PackageReference Include="MSTest.TestFramework" VersionOverride="3.9.3" PrivateAssets="all" />
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+    <Compile Include="../Frontrun.MSTest/MSTestRun.cs" Link="MSTestRun.cs" />
+    <ProjectReference Include="../Frontrun/Frontrun.csproj" />
+  </ItemGroup>
+</Project>

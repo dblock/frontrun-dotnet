@@ -22,6 +22,7 @@
     <ProjectReference Include="../../src/Frontrun/Frontrun.csproj" />
     <ProjectReference Include="../../src/Frontrun.Build/Frontrun.Build.csproj" />
     <ProjectReference Include="../../src/Frontrun.MSTest/Frontrun.MSTest.csproj" />
+    <ProjectReference Include="../../src/Frontrun.MSTest.V3/Frontrun.MSTest.V3.csproj" ReferenceOutputAssembly="false" OutputItemType="Content" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/Frontrun.NUnit/Frontrun.NUnit.csproj" />
     <ProjectReference Include="../../src/Frontrun.Xunit/Frontrun.Xunit.csproj" />
     <ProjectReference Include="../Fixtures/Sample/Sample.csproj" />

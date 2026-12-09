@@ -26,7 +26,7 @@ Frontrun requires the .NET 10 SDK or newer, Git, and a C# test project that targ
 | --------- | ------------------ | ------- |
 | xUnit v3 | `>= 4.0.4, < 5` | `Frontrun.Xunit` |
 | NUnit | `>= 4.0.1, < 6` | `Frontrun.NUnit` |
-| MSTest | `>= 4.3.0, < 5` | `Frontrun.MSTest` |
+| MSTest | `>= 3.9.3, < 5` | `Frontrun.MSTest` |
 
 ```sh
 dotnet add package Frontrun.Xunit

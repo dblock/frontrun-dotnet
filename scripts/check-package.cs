@@ -19,7 +19,7 @@ var expected = new Dictionary<string, string[]>(StringComparer.Ordinal)
         "tasks/netstandard2.0/Frontrun.Build.dll", "tasks/netstandard2.0/Mono.Cecil.dll", "tasks/netstandard2.0/Mono.Cecil.Pdb.dll",
         "tasks/netstandard2.0/Mono.Cecil.Rocks.dll", "README.md", "CHANGELOG.md", "LICENSE",
     ],
-    ["Frontrun.MSTest"] = ["lib/net10.0/Frontrun.MSTest.dll", "lib/net10.0/Frontrun.MSTest.xml", "build/Frontrun.MSTest.targets", "build/Frontrun.MSTest.g.cs", "README.md", "CHANGELOG.md", "LICENSE"],
+    ["Frontrun.MSTest"] = ["lib/net10.0/Frontrun.MSTest.dll", "lib/net10.0/Frontrun.MSTest.xml", "lib/net10.0/Frontrun.MSTest.V3.dll", "lib/net10.0/Frontrun.MSTest.V3.xml", "build/Frontrun.MSTest.targets", "build/Frontrun.MSTest.g.cs", "build/Frontrun.MSTest.V3.g.cs", "README.md", "CHANGELOG.md", "LICENSE"],
     ["Frontrun.NUnit"] = ["lib/net10.0/Frontrun.NUnit.dll", "lib/net10.0/Frontrun.NUnit.xml", "build/Frontrun.NUnit.targets", "README.md", "CHANGELOG.md", "LICENSE"],
     ["Frontrun.Xunit"] = ["lib/net10.0/Frontrun.Xunit.dll", "lib/net10.0/Frontrun.Xunit.xml", "build/Frontrun.Xunit.targets", "README.md", "CHANGELOG.md", "LICENSE"],
 };
@@ -158,7 +158,18 @@ static IEnumerable<string> CheckConsumer(string feed, string version)
             <PackageReference Include="Frontrun.MSTest" Version="{version}" />
             <PackageReference Include="MSTest" Version="{Package("MSTest.TestFramework")}" />
             """;
-        foreach (var error in CheckFramework(root, "MSTest", "Frontrun.MSTest", mstest, "<EnableMSTestRunner>true</EnableMSTestRunner>", "using Microsoft.VisualStudio.TestTools.UnitTesting;\n\nnamespace Lib.MSTestTests;\n\n[TestClass]\npublic class CalcTests\n{\n    [TestMethod]\n    public void Add() => Assert.AreEqual(3, Lib.Calc.Add(1, 2));\n}\n"))
+        var mstestTests = "using Microsoft.VisualStudio.TestTools.UnitTesting;\n\nnamespace Lib.NameTests;\n\n[TestClass]\npublic class CalcTests\n{\n    [TestMethod]\n    public void Add() => Assert.AreEqual(3, Lib.Calc.Add(1, 2));\n}\n";
+        foreach (var error in CheckFramework(root, "MSTest", "Frontrun.MSTest", mstest, "<EnableMSTestRunner>true</EnableMSTestRunner>", mstestTests.Replace("Name", "MSTest", StringComparison.Ordinal)))
+        {
+            yield return error;
+        }
+
+        // MSTest 3 has no global test hooks, so the package replaces its TestMethod attribute there.
+        var mstest3 = $"""
+            <PackageReference Include="Frontrun.MSTest" Version="{version}" />
+            <PackageReference Include="MSTest" Version="3.9.3" />
+            """;
+        foreach (var error in CheckFramework(root, "MSTest3", "Frontrun.MSTest", mstest3, "<EnableMSTestRunner>true</EnableMSTestRunner>", mstestTests.Replace("Name", "MSTest3", StringComparison.Ordinal)))
         {
             yield return error;
         }

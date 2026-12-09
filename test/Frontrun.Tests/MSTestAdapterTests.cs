@@ -9,7 +9,64 @@ public sealed class ShopMSTestProject() : ShopProject("ShopMSTest", "Frontrun.MS
 {
 }
 
-public sealed class MSTestAdapterTests : IClassFixture<ShopMSTestProject>
+/// <summary>Builds the Shop fixture as an MSTest 3 project, whose tests Frontrun hooks through the generated TestMethod attribute.</summary>
+public sealed class ShopMSTest3Project() : ShopProject("ShopMSTest", "Frontrun.MSTest", """
+    <PackageReference Include="MSTest" Version="3.9.3" />
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+    """, [], "<EnableMSTestRunner>true</EnableMSTestRunner>", ["Frontrun.MSTest.V3.dll"])
+{
+}
+
+/// <summary>Builds the Shop fixture as an MSTest 3 project that runs on VSTest.</summary>
+public sealed class ShopMSTest3VsTestProject : ShopProject
+{
+    public ShopMSTest3VsTestProject()
+        : base("ShopMSTest", "Frontrun.MSTest", """
+            <PackageReference Include="MSTest" Version="3.9.3" />
+            <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+            """, [], "<EnableMSTestRunner>false</EnableMSTestRunner>", ["Frontrun.MSTest.V3.dll"])
+    {
+        Command = ["test"];
+    }
+}
+
+public sealed class MSTest3VsTestAdapterTests : IClassFixture<ShopMSTest3VsTestProject>
+{
+    private readonly ShopMSTest3VsTestProject _project;
+
+    public MSTest3VsTestAdapterTests(ShopMSTest3VsTestProject project)
+    {
+        _project = project;
+        _project.Reset();
+    }
+
+    [Fact]
+    public void RecordsTheRunAndRunsOnlyTheAffectedTests()
+    {
+        var (code, output, order) = _project.Test(null, "--logger", "console;verbosity=detailed");
+        Assert.True(code == 0, output);
+        Assert.Equal(7, order.Length);
+        var store = new Store(_project.Data);
+
+        // VSTest's test host writes the data as it exits, which can be after dotnet test returns.
+        SpinWait.SpinUntil(() => store.Baseline is not null, TimeSpan.FromSeconds(30));
+        Assert.Equal(_project.Head, store.Baseline?.Sha);
+        Assert.Contains(_project.Line("subtotal / 10"), store.Coverage!["Shop.Tests.DiscountTests.Large"].Lines[ShopProject.Cart]);
+
+        _project.Change("subtotal / 10", "subtotal / 5");
+        (code, output, order) = _project.Test(new Dictionary<string, string> { ["FRONTRUN_ONLY"] = "affected" }, "--logger", "console;verbosity=detailed");
+        Assert.True(code == 0, output);
+        Assert.Equal(["Large"], order);
+        Assert.Contains("Frontrun did not pick this test.", output, StringComparison.Ordinal);
+    }
+}
+
+public sealed class MSTestAdapterTests(ShopMSTestProject project) : MSTestAdapterTests<ShopMSTestProject>(project);
+
+public sealed class MSTest3AdapterTests(ShopMSTest3Project project) : MSTestAdapterTests<ShopMSTest3Project>(project);
+
+public abstract class MSTestAdapterTests<TProject> : IClassFixture<TProject>
+    where TProject : ShopProject
 {
     private const string Large = "Shop.Tests.DiscountTests.Large";
     private const string Small = "Shop.Tests.DiscountTests.Small";
@@ -18,9 +75,9 @@ public sealed class MSTestAdapterTests : IClassFixture<ShopMSTestProject>
     private const string Name = "Shop.Tests.NameTests.Name";
     private const string Tests = "Shop.Tests/CartTests.cs";
 
-    private readonly ShopMSTestProject _project;
+    private readonly ShopProject _project;
 
-    public MSTestAdapterTests(ShopMSTestProject project)
+    protected MSTestAdapterTests(TProject project)
     {
         _project = project;
         _project.Reset();

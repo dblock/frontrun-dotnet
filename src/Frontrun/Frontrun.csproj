@@ -23,6 +23,7 @@
     <InternalsVisibleTo Include="Frontrun.Tests" />
     <InternalsVisibleTo Include="Frontrun.NUnit" />
     <InternalsVisibleTo Include="Frontrun.MSTest" />
+    <InternalsVisibleTo Include="Frontrun.MSTest.V3" />
     <InternalsVisibleTo Include="Frontrun.Xunit" />
   </ItemGroup>
   <!-- The MSBuild task and Mono.Cecil ship in tasks/, where test projects never load them at run time. -->

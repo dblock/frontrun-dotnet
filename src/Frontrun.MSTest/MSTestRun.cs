@@ -15,7 +15,7 @@ internal sealed class MSTestRun
 
     private readonly Session _session;
     private readonly IReadOnlyDictionary<string, (string Key, string? File, bool Runnable)> _tests;
-    private readonly ConcurrentDictionary<TestContext, (string Key, Recorder.Scope Scope, long Start)> _running = new();
+    private readonly ConcurrentDictionary<TestContext, Running> _running = new();
     private readonly ConcurrentDictionary<string, byte> _started = new(StringComparer.Ordinal);
     private readonly bool _full;
     private int _failed;
@@ -66,23 +66,21 @@ internal sealed class MSTestRun
 
     public bool Includes(string key) => !_tests.TryGetValue(key, out var test) || _session.Includes(test.Key, test.File);
 
-    public void Initialize(TestContext context)
+    /// <summary>Starts recording a test's coverage.</summary>
+    /// <param name="key">The test's key, the full name of its class and its method name.</param>
+    public Running Start(string key)
     {
-        var key = Key(context);
         _started.TryAdd(key, 0);
-        _running[context] = (key, Recorder.Begin(), Stopwatch.GetTimestamp());
+        return new Running(key, Recorder.Begin(), Stopwatch.GetTimestamp());
     }
 
-    public void Cleanup(TestContext context)
+    /// <summary>Records a test's coverage and result.</summary>
+    /// <param name="running">The test that <see cref="Start"/> returned.</param>
+    /// <param name="outcome">The test's outcome.</param>
+    public void Stop(Running running, UnitTestOutcome outcome)
     {
-        if (!_running.TryRemove(context, out var running))
-        {
-            return;
-        }
-
         var file = _tests.TryGetValue(running.Key, out var test) ? test.File : null;
         _session.Covered(running.Key, file, running.Scope);
-        var outcome = context.CurrentTestOutcome;
         if (outcome is UnitTestOutcome.Failed or UnitTestOutcome.Error or UnitTestOutcome.Timeout or UnitTestOutcome.Aborted)
         {
             Interlocked.Increment(ref _failed);
@@ -92,6 +90,16 @@ internal sealed class MSTestRun
         if (outcome != UnitTestOutcome.Inconclusive)
         {
             _session.Result(running.Key, file, passed: outcome == UnitTestOutcome.Passed, duration: Stopwatch.GetElapsedTime(running.Start).TotalSeconds);
+        }
+    }
+
+    public void Initialize(TestContext context) => _running[context] = Start(Key(context));
+
+    public void Cleanup(TestContext context)
+    {
+        if (_running.TryRemove(context, out var running))
+        {
+            Stop(running, context.CurrentTestOutcome);
         }
     }
 
@@ -107,6 +115,12 @@ internal sealed class MSTestRun
         var complete = _full && _tests.Values.All(test => !test.Runnable || _started.ContainsKey(test.Key));
         _session.Finish(complete, passed: _failed == 0);
     }
+
+    /// <summary>A test whose coverage is being recorded.</summary>
+    /// <param name="Key">The test's key.</param>
+    /// <param name="Scope">The scope that records the test's coverage.</param>
+    /// <param name="Start">The test's start time.</param>
+    internal readonly record struct Running(string Key, Recorder.Scope Scope, long Start);
 
     private static string Key(TestContext context) => $"{context.FullyQualifiedTestClassName}.{context.TestName}";
 

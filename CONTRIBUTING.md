@@ -53,10 +53,10 @@ Tests live in `test/` and use xUnit v3 on Microsoft.Testing.Platform. `test/Fron
 - The instrumentation tests rewrite a copy of `test/Fixtures/Sample`, load it, and check the lines each call records, so line numbers in its `Shop.cs` matter.
 - The xUnit adapter tests build the [Shop xUnit fixture](test/Fixtures/ShopXunit/README.md) once as an xUnit v3 project in a temporary Git repository, against the built Frontrun assemblies and targets. Each test changes the code, runs the test executable in a subprocess, and checks the order the tests ran in and the output.
 - The NUnit adapter tests do the same with the [Shop NUnit fixture](test/Fixtures/ShopNUnit/README.md), built with the latest NUnit on Microsoft.Testing.Platform.
-- The MSTest adapter tests do the same with the [Shop MSTest fixture](test/Fixtures/ShopMSTest/README.md), built with the latest MSTest on Microsoft.Testing.Platform.
+- The MSTest adapter tests do the same with the [Shop MSTest fixture](test/Fixtures/ShopMSTest/README.md), built with the latest MSTest on Microsoft.Testing.Platform, and with MSTest 3.9.3 on Microsoft.Testing.Platform and on VSTest.
 - `test/Frontrun.Tests/ShopProject.cs` builds the Shop fixtures.
 - The script tests run `scripts/check-docs.cs` on small copies of the repository files in temporary folders.
-- `scripts/check-package.cs` builds a library and test projects that install the packed packages from a local feed. It checks that only the test output's copy of the library is instrumented, and that an xUnit v3 project with `Frontrun.Xunit`, an NUnit project with `Frontrun.NUnit`, and an MSTest project with `Frontrun.MSTest`, on the oldest supported NUnit and MSTest, record coverage.
+- `scripts/check-package.cs` builds a library and test projects that install the packed packages from a local feed. It checks that only the test output's copy of the library is instrumented, and that an xUnit v3 project with `Frontrun.Xunit`, an NUnit project with `Frontrun.NUnit`, and an MSTest project with `Frontrun.MSTest`, on the oldest supported NUnit and on MSTest 4.3 and 3.9.3, record coverage.
 
 Tests follow these rules:
 

@@ -2,6 +2,7 @@
 
 ## 0.1.1 (Next)
 
+- [#25](https://github.com/dblock/frontrun-dotnet/pull/25): Support MSTest 3.9.3 and newer - [@dblock](https://github.com/dblock).
 - Your contribution here.
 
 ## 0.1.0 (2026/12/08)

@@ -2,16 +2,22 @@ using Frontrun.Core;
 
 namespace Frontrun.Tests;
 
-/// <summary>Builds the Shop fixture as an MSTest project that uses Frontrun and runs on Microsoft.Testing.Platform, once for all tests.</summary>
+/// <summary>Builds the Shop fixture as an MSTest 4 project that uses Frontrun and runs on Microsoft.Testing.Platform, once for all tests. The environment variable <c>FRONTRUN_TEST_MSTEST</c> sets the MSTest version, which defaults to the one the tests run on.</summary>
 public sealed class ShopMSTestProject() : ShopProject("ShopMSTest", "Frontrun.MSTest", $"""
-    <PackageReference Include="MSTest" Version="{Version(typeof(Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute))}" />
+    <PackageReference Include="MSTest" Version="{MSTestVersion}" />
     """, [], "<EnableMSTestRunner>true</EnableMSTestRunner>")
 {
+    private static string MSTestVersion => Pinned("FRONTRUN_TEST_MSTEST") ?? Version(typeof(Microsoft.VisualStudio.TestTools.UnitTesting.TestMethodAttribute));
+
+    /// <summary>Gets the MSTest 3 version of the MSTest 3 fixtures. The environment variable <c>FRONTRUN_TEST_MSTEST3</c> sets it, and it defaults to the oldest supported one.</summary>
+    internal static string MSTest3Version => Pinned("FRONTRUN_TEST_MSTEST3") ?? "3.9.3";
+
+    private static string? Pinned(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } version ? version : null;
 }
 
 /// <summary>Builds the Shop fixture as an MSTest 3 project, whose tests Frontrun hooks through the generated TestMethod attribute.</summary>
-public sealed class ShopMSTest3Project() : ShopProject("ShopMSTest", "Frontrun.MSTest", """
-    <PackageReference Include="MSTest" Version="3.9.3" />
+public sealed class ShopMSTest3Project() : ShopProject("ShopMSTest", "Frontrun.MSTest", $"""
+    <PackageReference Include="MSTest" Version="{ShopMSTestProject.MSTest3Version}" />
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
     """, [], "<EnableMSTestRunner>true</EnableMSTestRunner>", ["Frontrun.MSTest.V3.dll"])
 {
@@ -21,8 +27,8 @@ public sealed class ShopMSTest3Project() : ShopProject("ShopMSTest", "Frontrun.M
 public sealed class ShopMSTest3VsTestProject : ShopProject
 {
     public ShopMSTest3VsTestProject()
-        : base("ShopMSTest", "Frontrun.MSTest", """
-            <PackageReference Include="MSTest" Version="3.9.3" />
+        : base("ShopMSTest", "Frontrun.MSTest", $"""
+            <PackageReference Include="MSTest" Version="{ShopMSTestProject.MSTest3Version}" />
             <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
             """, [], "<EnableMSTestRunner>false</EnableMSTestRunner>", ["Frontrun.MSTest.V3.dll"])
     {

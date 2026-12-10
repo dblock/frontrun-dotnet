@@ -7,6 +7,12 @@ namespace Frontrun.MSTest.V3;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class FrontrunHooks
 {
+    static FrontrunHooks()
+    {
+        // MSTest 3.10 and later replace the console's error writer while a test runs, and capture what it gets. Frontrun first writes inside a test, so it writes to the process's own standard error.
+        Core.Log.Writer = new StreamWriter(Console.OpenStandardError()) { AutoFlush = true };
+    }
+
     /// <summary>Runs a test that <c>FRONTRUN_ONLY</c> picks and records its coverage and result, and skips the others.</summary>
     /// <param name="assembly">The test assembly.</param>
     /// <param name="method">The test.</param>

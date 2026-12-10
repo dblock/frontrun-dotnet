@@ -3,12 +3,14 @@ using Frontrun.Core;
 
 namespace Frontrun.Tests;
 
-/// <summary>Builds the Shop fixture as an NUnit project that uses Frontrun and runs on Microsoft.Testing.Platform, once for all tests.</summary>
+/// <summary>Builds the Shop fixture as an NUnit project that uses Frontrun and runs on Microsoft.Testing.Platform, once for all tests. The environment variable <c>FRONTRUN_TEST_NUNIT</c> sets the NUnit version, which defaults to the one the tests run on.</summary>
 public sealed class ShopNUnitProject() : ShopProject("ShopNUnit", "Frontrun.NUnit", $"""
-    <PackageReference Include="NUnit" Version="{Version(typeof(global::NUnit.Framework.TestAttribute))}" />
+    <PackageReference Include="NUnit" Version="{NUnitVersion}" />
     <PackageReference Include="NUnit3TestAdapter" Version="{Adapter}" />
     """, [], "<EnableNUnitRunner>true</EnableNUnitRunner>")
 {
+    private static string NUnitVersion => Environment.GetEnvironmentVariable("FRONTRUN_TEST_NUNIT") is { Length: > 0 } pinned ? pinned : Version(typeof(global::NUnit.Framework.TestAttribute));
+
     private static string Adapter => XDocument.Load(Path.Combine(InstrumentedSample.Root, "Directory.Packages.props")).Descendants("PackageVersion")
         .Single(package => (string?)package.Attribute("Include") == "NUnit3TestAdapter").Attribute("Version")!.Value;
 }

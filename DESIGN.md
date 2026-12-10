@@ -91,7 +91,7 @@ These apply to every version:
 - MSTest asks about tests one at a time, so the first question loads the plan for every test method that the test assembly declares, found by reflection. Files come from the portable PDB, as for NUnit.
 - A test's key is its class's full name and its method's name, so data rows and overloads count as one test.
 - A class's `[ClassInitialize]` runs before its first test starts, so its lines run outside tests, and a change to them runs every test.
-- MSTest has no hook after the last test that a package can add without clashing with the project's own `[AssemblyCleanup]`, so the run ends when the test host process exits. A run is full when every test method without `[Ignore]` or another condition attribute started.
+- MSTest has no hook after the last test that a package can add without clashing with the project's own `[AssemblyCleanup]`, so the run ends when the last test that Frontrun picks finishes, once every test ran each of its `[DataRow]` rows. A test that takes rows from another source makes the run end 250 milliseconds after its last test finishes, unless another test or data row starts. The run also ends when the test host process exits, whichever comes first. VSTest can stop the test host while its exit handlers run, so the exit alone is not reliable. A run is full when every test method without `[Ignore]` or another condition attribute started.
 
 ### MSTest 4
 

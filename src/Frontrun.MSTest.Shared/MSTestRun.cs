@@ -16,17 +16,23 @@ internal sealed class MSTestRun
     private static readonly ConcurrentDictionary<Assembly, Lazy<MSTestRun?>> Runs = new();
 
     private readonly Session _session;
-    private readonly IReadOnlyDictionary<string, (string Key, string? File, bool Runnable)> _tests;
+    private readonly IReadOnlyDictionary<string, Planned> _tests;
     private readonly ConcurrentDictionary<TestContext, Running> _running = new();
     private readonly ConcurrentDictionary<string, byte> _started = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, int> _done = new(StringComparer.Ordinal);
     private readonly bool _full;
+    private readonly Timer _idle;
+    private readonly TimeSpan _idleDelay;
+    private int _active;
     private int _failed;
     private int _finished;
 
-    private MSTestRun(Session session, IReadOnlyDictionary<string, (string Key, string? File, bool Runnable)> tests)
+    private MSTestRun(Session session, IReadOnlyDictionary<string, Planned> tests, TimeSpan idleDelay)
     {
         _session = session;
         _tests = tests;
+        _idleDelay = idleDelay;
+        _idle = new Timer(_ => Finish(), null, Timeout.Infinite, Timeout.Infinite);
         session.Load([.. tests.Values.Select(test => (test.Key, test.File))], seed: 0);
         _full = session.Selection is null;
         session.Start(_full);
@@ -38,7 +44,7 @@ internal sealed class MSTestRun
         var run = Load(loaded);
         if (run is not null)
         {
-            // MSTest has no hook after the last test that a package can add, so the run ends when the test host exits.
+            // MSTest has no hook after the last test that a package can add, so the run ends when every test that it picks has run, or when the test host exits.
             AppDomain.CurrentDomain.ProcessExit += (_, _) => run.Finish();
         }
 
@@ -46,7 +52,7 @@ internal sealed class MSTestRun
     })).Value;
 
     /// <summary>Opens a session for an assembly's tests, or returns null when Frontrun is off.</summary>
-    public static MSTestRun? Load(Assembly assembly, IReadOnlyDictionary<string, string>? env = null, Func<bool>? instrumented = null)
+    public static MSTestRun? Load(Assembly assembly, IReadOnlyDictionary<string, string>? env = null, Func<bool>? instrumented = null, TimeSpan? idleDelay = null)
     {
         if (Session.Open(assembly, "mstest", "MSTest", env, instrumented) is not { } session)
         {
@@ -54,16 +60,17 @@ internal sealed class MSTestRun
         }
 
         var sources = Sources.Load(assembly);
-        var tests = new Dictionary<string, (string Key, string? File, bool Runnable)>(StringComparer.Ordinal);
+        var tests = new Dictionary<string, Planned>(StringComparer.Ordinal);
         foreach (var (type, method) in Tests(assembly))
         {
             // Overloads and data rows share a name, so they count as one test.
             var key = $"{type.FullName}.{method.Name}";
             var runnable = !type.IsDefined(typeof(ConditionBaseAttribute), inherit: true) && !method.IsDefined(typeof(ConditionBaseAttribute), inherit: true);
-            tests.TryAdd(key, (key, session.Relative(sources.File(method)), runnable));
+            var planned = new Planned(key, session.Relative(sources.File(method)), runnable, Rows(method));
+            tests[key] = tests.TryGetValue(key, out var existing) ? existing with { Rows = existing.Rows + planned.Rows } : planned;
         }
 
-        return new MSTestRun(session, tests);
+        return new MSTestRun(session, tests, idleDelay ?? TimeSpan.FromMilliseconds(250));
     }
 
     public bool Includes(string key) => !_tests.TryGetValue(key, out var test) || _session.Includes(test.Key, test.File);
@@ -73,6 +80,8 @@ internal sealed class MSTestRun
     public Running Start(string key)
     {
         _started.TryAdd(key, 0);
+        Interlocked.Increment(ref _active);
+        _idle.Change(Timeout.Infinite, Timeout.Infinite);
         return new Running(key, Recorder.Begin(), Stopwatch.GetTimestamp());
     }
 
@@ -92,6 +101,25 @@ internal sealed class MSTestRun
         if (outcome != UnitTestOutcome.Inconclusive)
         {
             _session.Result(running.Key, file, passed: outcome == UnitTestOutcome.Passed, duration: Stopwatch.GetElapsedTime(running.Start).TotalSeconds);
+        }
+
+        _done.AddOrUpdate(running.Key, 1, (_, count) => count + 1);
+
+        // A test host can be stopped before its exit handlers finish, so the run ends when the last test that it picks finishes. That is known when every such test ran each of its data rows. Otherwise the run ends shortly after, unless another test or a data row starts.
+        var picked = _tests.Values.Where(test => test.Runnable && _session.Includes(test.Key, test.File)).ToList();
+        if (Interlocked.Decrement(ref _active) != 0 || !picked.All(test => _started.ContainsKey(test.Key)))
+        {
+            return;
+        }
+
+        if (picked.All(test => test.Rows is { } rows && _done.GetValueOrDefault(test.Key) >= rows))
+        {
+            _idle.Change(Timeout.Infinite, Timeout.Infinite);
+            Finish();
+        }
+        else
+        {
+            _idle.Change(_idleDelay, Timeout.InfiniteTimeSpan);
         }
     }
 
@@ -123,6 +151,20 @@ internal sealed class MSTestRun
     /// <param name="Scope">The scope that records the test's coverage.</param>
     /// <param name="Start">The test's start time.</param>
     internal readonly record struct Running(string Key, Recorder.Scope Scope, long Start);
+
+    /// <summary>Gets how many times MSTest runs a test method, or null when it takes rows from a source other than <c>[DataRow]</c>.</summary>
+    private static int? Rows(MethodInfo method)
+    {
+        var sources = method.GetCustomAttributes(inherit: true).OfType<ITestDataSource>().ToList();
+        return sources.Count == 0 ? 1 : sources.All(source => source is DataRowAttribute) ? sources.Count : null;
+    }
+
+    /// <summary>A test that the assembly declares.</summary>
+    /// <param name="Key">The test's key.</param>
+    /// <param name="File">The test's source file.</param>
+    /// <param name="Runnable">Whether the test has no condition attribute that can stop it from running.</param>
+    /// <param name="Rows">How many times MSTest runs the test, or null if that is not known.</param>
+    internal sealed record Planned(string Key, string? File, bool Runnable, int? Rows);
 
     private static string Key(TestContext context) => $"{context.FullyQualifiedTestClassName}.{context.TestName}";
 

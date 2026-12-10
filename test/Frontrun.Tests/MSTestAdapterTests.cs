@@ -54,9 +54,9 @@ public sealed class MSTest3VsTestAdapterTests : IClassFixture<ShopMSTest3VsTestP
         Assert.Equal(7, order.Length);
         var store = new Store(_project.Data);
 
-        // VSTest's test host writes the data as it exits, which can be after dotnet test returns.
+        // The run writes its data when the last test finishes.
         SpinWait.SpinUntil(() => store.Baseline is not null, TimeSpan.FromSeconds(30));
-        Assert.Equal(_project.Head, store.Baseline?.Sha);
+        Assert.True(_project.Head == store.Baseline?.Sha, output);
         Assert.Contains(_project.Line("subtotal / 10"), store.Coverage!["Shop.Tests.DiscountTests.Large"].Lines[ShopProject.Cart]);
 
         _project.Change("subtotal / 10", "subtotal / 5");

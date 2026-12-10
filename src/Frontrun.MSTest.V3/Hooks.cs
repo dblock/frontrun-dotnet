@@ -3,6 +3,13 @@ using System.Reflection;
 
 namespace Frontrun.MSTest.V3;
 
+// The hooks for MSTest 3.9.3 and newer, which Frontrun.MSTest.V3.dll holds. MSTest 4 has its own in Frontrun.MSTest.dll, and both share MSTestRun.
+//
+// - MSTest 3 has no test filters, so a test that FRONTRUN_ONLY does not pick returns an inconclusive result, which runners report as skipped, after its class loads.
+// - MSTest 3 has no global test hooks, and wraps a test only in TestMethodAttribute.Execute, so the generated file replaces that attribute.
+// - MSTest 3.10 and later capture the console's error writer while a test runs, so Frontrun writes to the process's own standard error.
+// - MSTest 3 names its assembly Microsoft.VisualStudio.TestPlatform.TestFramework.
+
 /// <summary>Connects MSTest 3's test methods to Frontrun. The file that the package's build targets add to the test project calls these.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class FrontrunHooks

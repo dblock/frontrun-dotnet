@@ -8,7 +8,7 @@
     <!-- MSTest 3 names its assemblies differently from MSTest 4, so Frontrun.MSTest ships this second build of its hooks for MSTest 3. -->
     <PackageReference Include="MSTest.TestFramework" VersionOverride="3.9.3" PrivateAssets="all" />
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
-    <Compile Include="../Frontrun.MSTest/MSTestRun.cs" Link="MSTestRun.cs" />
+    <Compile Include="../Frontrun.MSTest.Shared/MSTestRun.cs" Link="Shared/MSTestRun.cs" />
     <ProjectReference Include="../Frontrun/Frontrun.csproj" />
   </ItemGroup>
 </Project>

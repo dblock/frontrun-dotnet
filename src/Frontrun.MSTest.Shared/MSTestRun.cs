@@ -5,6 +5,8 @@ using Frontrun.Core;
 
 namespace Frontrun.MSTest;
 
+// The code that every MSTest version shares, compiled into both Frontrun.MSTest.dll for MSTest 4 and Frontrun.MSTest.V3.dll for MSTest 3. It uses only types that have the same names and members in both, and keeps what differs between versions in each one's hooks.
+
 /// <summary>The state of one assembly's run, which the hooks use. MSTest runs tests in its own order, so Frontrun only picks them.</summary>
 internal sealed class MSTestRun
 {

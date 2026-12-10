@@ -60,22 +60,50 @@ Adding a framework package to a test project is the whole setup. Its MSBuild tar
 - Probes that run with no current scope look up NUnit's current test. Code that runs in a fixture's one-time setup or constructor counts toward every test in that fixture.
 - The runner's filter is not known when the tree loads, so a run is full when every runnable test in the tree ran. NUnit also loads the tree to list tests without running them, which prints the `FRONTRUN_ONLY` summary.
 
+## Supported Framework Versions
+
+Frontrun supports xUnit v3 `>=4.0.4 <5`, NUnit `>=4.0.1 <6`, and MSTest `>=3.9.3 <5`. The integration code is the same for every version except where a framework changed an interface Frontrun uses. Those differences live in one place per framework, and each is listed at the top of the files named here.
+
+| Framework | Version | Difference | Where |
+| --- | --- | --- | --- |
+| xUnit v3 | 4.0.4 and later | None. | `Frontrun.Xunit` |
+| NUnit | 4.0.1 and later | None. | `Frontrun.NUnit` |
+| MSTest | 3.9.3 to 3.x | Assembly `Microsoft.VisualStudio.TestPlatform.TestFramework`. No global test hooks or test filters, so the generated file replaces the `TestMethod` attribute and skips tests with an inconclusive result. | `build/mstest3/Hooks.g.cs`, `Frontrun.MSTest.V3/Hooks.cs` |
+| MSTest | 3.10 and later | Captures the console's error writer while a test runs, so Frontrun writes to the process's own standard error. | `Frontrun.MSTest.V3/Hooks.cs` |
+| MSTest | 4.3 and later | Assembly `MSTest.TestFramework`. Global test hooks and test filters, so tests are skipped before their class loads. | `build/mstest4/Hooks.g.cs`, `Frontrun.MSTest/V4/Hooks.cs` |
+
+CI runs the tests on the oldest and the latest supported version of each framework that has more than one, through the `nunit`, `mstest`, and `mstest3` entries of the matrix in `test.yml`. Add an entry when a new version needs its own code or tests.
+
 ## MSTest
 
-`Frontrun.MSTest` supports MSTest 3.9.3 and newer. MSTest 4.3 added test filters and 4 added global test hooks, so the two major versions use different hooks, and the package does not depend on MSTest so that a project resolves its own version. The MSBuild targets pick one source file for the test project from the assembly that it references: MSTest 3 names it `Microsoft.VisualStudio.TestPlatform.TestFramework`, and MSTest 4 names it `MSTest.TestFramework`. The files are added to the test project, rather than as an assembly attribute, because MSTest finds global hooks only in test classes of the test assembly.
+`Frontrun.MSTest` supports MSTest 3.9.3 and newer. MSTest 3 and MSTest 4 differ in the hooks that wrap a test, and in the name of their assembly, so one assembly cannot bind to both. The package therefore ships a build for each, and its targets add one generated file to the test project, chosen by which assembly the project references. The file is added to the test project, rather than as an assembly attribute, because MSTest finds global hooks only in test classes of the test assembly. The package does not depend on MSTest, so that a project resolves its own version.
 
-Both builds share `MSTestRun`. `Frontrun.MSTest` builds against MSTest 4.3, and its tests run the latest. `Frontrun.MSTest.V3` builds against MSTest 3.9.3 and ships in the same package, because one assembly cannot bind to both names.
+| Folder | Holds |
+| --- | --- |
+| `src/Frontrun.MSTest.Shared` | `MSTestRun`, the code for every version. It is compiled into both builds and keeps what differs out of itself. |
+| `src/Frontrun.MSTest` | The package, and the MSTest 4 build, `Frontrun.MSTest.dll`, which holds the hooks in `V4/` and builds against MSTest 4.3. Its tests run the latest MSTest. |
+| `src/Frontrun.MSTest.V3` | The MSTest 3 build, `Frontrun.MSTest.V3.dll`, which holds the hooks and builds against MSTest 3.9.3. It ships in the same package. |
+| `src/Frontrun.MSTest/build` | The targets, and the generated file for each version in `mstest3/` and `mstest4/`. Keep these thin. |
 
-For MSTest 4.3 and newer, `Frontrun.MSTest.g.cs` provides the hooks.
+These apply to every version:
 
 - MSTest has no public way to order tests, so Frontrun keeps MSTest's order and only picks tests. `FRONTRUN_ONLY` still runs only the likely or affected tests.
-- The file registers a test filter with `TestFilterProvider`, which MSTest marks experimental, so the file suppresses `MSTESTEXP`. MSTest asks the filter about each test before its class loads, and the filter skips the tests that `FRONTRUN_ONLY` does not pick, which MSTest reports as skipped. A project that registers its own test filter gets a duplicate attribute error, CS0579, and must set `Frontrun` to `false`.
 - MSTest asks about tests one at a time, so the first question loads the plan for every test method that the test assembly declares, found by reflection. Files come from the portable PDB, as for NUnit.
-- The file's `[GlobalTestInitialize]` and `[GlobalTestCleanup]` hooks start each test's coverage scope and record its result and coverage. They run around the test class's constructor, so it counts toward the test. A test's key is its class's full name and its method's name, so data rows and overloads count as one test.
+- A test's key is its class's full name and its method's name, so data rows and overloads count as one test.
 - A class's `[ClassInitialize]` runs before its first test starts, so its lines run outside tests, and a change to them runs every test.
 - MSTest has no hook after the last test that a package can add without clashing with the project's own `[AssemblyCleanup]`, so the run ends when the test host process exits. A run is full when every test method without `[Ignore]` or another condition attribute started.
 
-For MSTest 3, `Frontrun.MSTest.V3.g.cs` provides the hooks. MSTest 3 has no global test hooks and no test filters, and its only wrapper around each test is `TestMethodAttribute.Execute`, which the file overrides in `FrontrunTestMethodAttribute` and `FrontrunDataTestMethodAttribute`. Global using aliases make the test project's `[TestMethod]` and `[DataTestMethod]` mean these attributes, so tests need no change. A test that `FRONTRUN_ONLY` does not pick returns an inconclusive result, which VSTest and Microsoft.Testing.Platform report as skipped, and has no recorded result. The wrapper runs once per data row, around the test's own initialize and cleanup methods. A test is keyed by `ITestMethod` class and method names.
+### MSTest 4
+
+- The generated file registers a test filter with `TestFilterProvider`, which MSTest marks experimental, so the file suppresses `MSTESTEXP`. MSTest asks the filter about each test before its class loads, and the filter skips the tests that `FRONTRUN_ONLY` does not pick, which MSTest reports as skipped. A project that registers its own test filter gets a duplicate attribute error, CS0579, and must set `Frontrun` to `false`.
+- The file's `[GlobalTestInitialize]` and `[GlobalTestCleanup]` hooks start each test's coverage scope and record its result and coverage. They run around the test class's constructor, so it counts toward the test.
+
+### MSTest 3
+
+- MSTest 3 has no global test hooks and no test filters, and its only wrapper around each test is `TestMethodAttribute.Execute`, which the generated file overrides in `FrontrunTestMethodAttribute` and `FrontrunDataTestMethodAttribute`. Global using aliases make the test project's `[TestMethod]` and `[DataTestMethod]` mean these attributes, so tests need no change.
+- A test that `FRONTRUN_ONLY` does not pick returns an inconclusive result, which VSTest and Microsoft.Testing.Platform report as skipped, and has no recorded result.
+- The wrapper runs once per data row, around the test's own initialize and cleanup methods.
+- MSTest 3.10 and later capture the console's error writer while a test runs, and Frontrun first writes inside a test, so the hooks write to the process's own standard error.
 
 ## Data
 

@@ -1,9 +1,15 @@
 using System.ComponentModel;
 using System.Reflection;
 
-namespace Frontrun.MSTest;
+namespace Frontrun.MSTest.V4;
 
-/// <summary>Connects MSTest's hooks to Frontrun. The file that the package's build targets add to the test project calls these.</summary>
+// The hooks for MSTest 4.3 and newer, which Frontrun.MSTest.dll holds. MSTest 3 has its own in Frontrun.MSTest.V3.dll, and both share MSTestRun.
+//
+// - MSTest 4.3 added test filters, so a test that FRONTRUN_ONLY does not pick is skipped before its class loads.
+// - MSTest 4 added global test hooks, so a test's coverage starts and stops in GlobalTestInitialize and GlobalTestCleanup, which includes its constructor.
+// - MSTest 4 names its assembly MSTest.TestFramework.
+
+/// <summary>Connects MSTest 4's hooks to Frontrun. The file that the package's build targets add to an MSTest 4 test project calls these.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class FrontrunHooks
 {

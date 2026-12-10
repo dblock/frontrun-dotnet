@@ -19,7 +19,7 @@ var expected = new Dictionary<string, string[]>(StringComparer.Ordinal)
         "tasks/netstandard2.0/Frontrun.Build.dll", "tasks/netstandard2.0/Mono.Cecil.dll", "tasks/netstandard2.0/Mono.Cecil.Pdb.dll",
         "tasks/netstandard2.0/Mono.Cecil.Rocks.dll", "README.md", "CHANGELOG.md", "LICENSE",
     ],
-    ["Frontrun.MSTest"] = ["lib/net10.0/Frontrun.MSTest.dll", "lib/net10.0/Frontrun.MSTest.xml", "lib/net10.0/Frontrun.MSTest.V3.dll", "lib/net10.0/Frontrun.MSTest.V3.xml", "build/Frontrun.MSTest.targets", "build/Frontrun.MSTest.g.cs", "build/Frontrun.MSTest.V3.g.cs", "README.md", "CHANGELOG.md", "LICENSE"],
+    ["Frontrun.MSTest"] = ["lib/net10.0/Frontrun.MSTest.dll", "lib/net10.0/Frontrun.MSTest.xml", "lib/net10.0/Frontrun.MSTest.V3.dll", "lib/net10.0/Frontrun.MSTest.V3.xml", "build/Frontrun.MSTest.targets", "build/mstest3/Hooks.g.cs", "build/mstest4/Hooks.g.cs", "README.md", "CHANGELOG.md", "LICENSE"],
     ["Frontrun.NUnit"] = ["lib/net10.0/Frontrun.NUnit.dll", "lib/net10.0/Frontrun.NUnit.xml", "build/Frontrun.NUnit.targets", "README.md", "CHANGELOG.md", "LICENSE"],
     ["Frontrun.Xunit"] = ["lib/net10.0/Frontrun.Xunit.dll", "lib/net10.0/Frontrun.Xunit.xml", "build/Frontrun.Xunit.targets", "README.md", "CHANGELOG.md", "LICENSE"],
 };

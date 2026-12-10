@@ -1,10 +1,22 @@
 <Project>
-  <!-- Makes Frontrun pick the project's tests and record their coverage. Set Frontrun to false to turn this off. MSTest 3 names its assembly Microsoft.VisualStudio.TestPlatform.TestFramework, and has no global test hooks or filters, so it gets a file that replaces its TestMethod attribute. -->
+  <!--
+    Makes Frontrun pick the project's tests and record their coverage. Set Frontrun to false to turn this off.
+
+    The hooks differ between MSTest major versions, so the file added to the test project depends on the MSTest the project references. MSTest 3 names its assembly Microsoft.VisualStudio.TestPlatform.TestFramework, and MSTest 4 names it MSTest.TestFramework.
+
+    - mstest3/Hooks.g.cs for MSTest 3, which has no global test hooks or test filters, so it replaces the TestMethod attribute. It uses Frontrun.MSTest.V3.dll.
+    - mstest4/Hooks.g.cs for MSTest 4, which has global test hooks and test filters. It uses Frontrun.MSTest.dll.
+  -->
   <Target Name="FrontrunMSTestSource" BeforeTargets="CoreCompile" DependsOnTargets="ResolveAssemblyReferences" Condition="'$(Frontrun)' != 'false' and '$(Language)' == 'C#'">
     <ItemGroup>
       <_FrontrunMSTest3 Include="@(ReferencePath)" Condition="'%(Filename)' == 'Microsoft.VisualStudio.TestPlatform.TestFramework'" />
-      <Compile Include="$(MSBuildThisFileDirectory)Frontrun.MSTest.V3.g.cs" Visible="false" Condition="'@(_FrontrunMSTest3)' != ''" />
-      <Compile Include="$(MSBuildThisFileDirectory)Frontrun.MSTest.g.cs" Visible="false" Condition="'@(_FrontrunMSTest3)' == ''" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_FrontrunMSTestMajor Condition="'@(_FrontrunMSTest3)' != ''">3</_FrontrunMSTestMajor>
+      <_FrontrunMSTestMajor Condition="'@(_FrontrunMSTest3)' == ''">4</_FrontrunMSTestMajor>
+    </PropertyGroup>
+    <ItemGroup>
+      <Compile Include="$(MSBuildThisFileDirectory)mstest$(_FrontrunMSTestMajor)/Hooks.g.cs" Visible="false" />
     </ItemGroup>
   </Target>
 </Project>

@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   test:
-    name: Test on .NET ${{ matrix.entry.dotnet }} on ${{ matrix.entry.os }}
+    name: Test on .NET ${{ matrix.entry.dotnet }} on ${{ matrix.entry.os }}${{ matrix.entry.nunit && format(' with NUnit {0}', matrix.entry.nunit) || '' }}
     runs-on: ${{ matrix.entry.os }}
     strategy:
       fail-fast: false
@@ -24,8 +24,11 @@ jobs:
           - { dotnet: '11', os: ubuntu-latest }
           - { dotnet: '11', os: macos-latest }
           - { dotnet: '11', os: windows-latest }
+          - { dotnet: '10', os: ubuntu-latest, nunit: '4.0.1' }
+          - { dotnet: '10', os: ubuntu-latest, nunit: '4.6.1' }
     env:
       DOTNET_NOLOGO: true
+      FRONTRUN_TEST_NUNIT: ${{ matrix.entry.nunit }}
       DOTNET_ROLL_FORWARD: ${{ matrix.entry.dotnet == '11' && 'Major' || 'Minor' }}
     steps:
       - name: Check Out Source
@@ -45,7 +48,7 @@ jobs:
         with:
           file: coverage/coverage.cobertura.xml
           format: cobertura
-          flag-name: dotnet-${{ matrix.entry.dotnet }}-${{ matrix.entry.os }}
+          flag-name: dotnet-${{ matrix.entry.dotnet }}-${{ matrix.entry.os }}-nunit-${{ matrix.entry.nunit || 'default' }}
           parallel: true
   coverage:
     name: Finish Coverage

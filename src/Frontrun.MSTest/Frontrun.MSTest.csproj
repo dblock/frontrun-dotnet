@@ -14,8 +14,9 @@
     <None Include="../../CHANGELOG.md" Pack="true" PackagePath="/" />
     <None Include="../../LICENSE" Pack="true" PackagePath="/" />
     <None Include="build/Frontrun.MSTest.targets" Pack="true" PackagePath="build/" />
-    <None Include="build/Frontrun.MSTest.g.cs" Pack="true" PackagePath="build/" />
-    <None Include="build/Frontrun.MSTest.V3.g.cs" Pack="true" PackagePath="build/" />
+    <None Include="build/mstest4/Hooks.g.cs" Pack="true" PackagePath="build/mstest4/" />
+    <None Include="build/mstest3/Hooks.g.cs" Pack="true" PackagePath="build/mstest3/" />
+    <Compile Include="../Frontrun.MSTest.Shared/MSTestRun.cs" Link="Shared/MSTestRun.cs" />
     <Compile Remove="build/**" />
   </ItemGroup>
   <ItemGroup>

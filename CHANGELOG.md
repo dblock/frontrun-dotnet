@@ -4,6 +4,7 @@
 
 - [#25](https://github.com/dblock/frontrun-dotnet/pull/25): Support MSTest 3.9.3 and newer - [@dblock](https://github.com/dblock).
 - [#26](https://github.com/dblock/frontrun-dotnet/pull/26): Test the NUnit adapter on NUnit 4.0.1 and 4.6.1 in CI - [@dblock](https://github.com/dblock).
+- [#28](https://github.com/dblock/frontrun-dotnet/pull/28): Test the MSTest adapter on MSTest 4.3.0 and 3.11.1 in CI, and keep its messages out of MSTest 3.10 and later test output - [@dblock](https://github.com/dblock).
 - Your contribution here.
 
 ## 0.1.0 (2026/12/08)

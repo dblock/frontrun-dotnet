@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   test:
-    name: Test on .NET ${{ matrix.entry.dotnet }} on ${{ matrix.entry.os }}${{ matrix.entry.nunit && format(' with NUnit {0}', matrix.entry.nunit) || '' }}
+    name: Test on .NET ${{ matrix.entry.dotnet }} on ${{ matrix.entry.os }}${{ matrix.entry.nunit && format(' with NUnit {0}', matrix.entry.nunit) || '' }}${{ matrix.entry.mstest && format(' with MSTest {0}', matrix.entry.mstest) || '' }}${{ matrix.entry.mstest3 && format(' with MSTest {0}', matrix.entry.mstest3) || '' }}
     runs-on: ${{ matrix.entry.os }}
     strategy:
       fail-fast: false
@@ -26,9 +26,13 @@ jobs:
           - { dotnet: '11', os: windows-latest }
           - { dotnet: '10', os: ubuntu-latest, nunit: '4.0.1' }
           - { dotnet: '10', os: ubuntu-latest, nunit: '4.6.1' }
+          - { dotnet: '10', os: ubuntu-latest, mstest: '4.3.0' }
+          - { dotnet: '10', os: ubuntu-latest, mstest3: '3.11.1' }
     env:
       DOTNET_NOLOGO: true
       FRONTRUN_TEST_NUNIT: ${{ matrix.entry.nunit }}
+      FRONTRUN_TEST_MSTEST: ${{ matrix.entry.mstest }}
+      FRONTRUN_TEST_MSTEST3: ${{ matrix.entry.mstest3 }}
       DOTNET_ROLL_FORWARD: ${{ matrix.entry.dotnet == '11' && 'Major' || 'Minor' }}
     steps:
       - name: Check Out Source
@@ -48,7 +52,7 @@ jobs:
         with:
           file: coverage/coverage.cobertura.xml
           format: cobertura
-          flag-name: dotnet-${{ matrix.entry.dotnet }}-${{ matrix.entry.os }}-nunit-${{ matrix.entry.nunit || 'default' }}
+          flag-name: dotnet-${{ matrix.entry.dotnet }}-${{ matrix.entry.os }}-nunit-${{ matrix.entry.nunit || 'default' }}-mstest-${{ matrix.entry.mstest || 'default' }}-mstest3-${{ matrix.entry.mstest3 || 'default' }}
           parallel: true
   coverage:
     name: Finish Coverage

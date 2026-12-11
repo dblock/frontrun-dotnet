@@ -4,7 +4,7 @@ Read [Contributing](CONTRIBUTING.md) for setup, commands, tests, and PR rules, a
 
 ## Rules to Keep
 
-- User documentation is the README, which holds only installation and first use, and one page per topic in `docs/`: GitHub Actions, configuration, and limitations. Link new pages from the Documentation section of the README, and keep DESIGN to design and rationale.
+- User documentation is the README, which holds only installation and first use, and one page per topic in `docs/`: installing with an agent, GitHub Actions, configuration, and limitations. Link new pages from the Documentation section of the README, and keep DESIGN to design and rationale.
 - Libraries are in `src/`, tests in `test/`, and scripts in `scripts/`. The solution is `Frontrun.slnx`, versions live in `Directory.Build.props`, and package versions in `Directory.Packages.props`.
 - Support test projects on .NET 10 and newer, on VSTest and Microsoft.Testing.Platform. Keep the MSBuild task on `netstandard2.0` so Visual Studio's MSBuild loads it.
 - The runtime in `src/Frontrun` knows no test framework. Framework packages depend on it, never the other way around. Mono.Cecil stays a build-time dependency of the MSBuild task and never reaches test projects at runtime.

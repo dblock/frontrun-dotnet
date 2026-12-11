@@ -7,6 +7,7 @@
 - [#28](https://github.com/dblock/frontrun-dotnet/pull/28): Test the MSTest adapter on MSTest 4.3.0 and 3.11.1 in CI, and keep its messages out of MSTest 3.10 and later test output - [@dblock](https://github.com/dblock).
 - [#29](https://github.com/dblock/frontrun-dotnet/pull/29): Separate the code for each supported MSTest version and document the differences between framework versions - [@dblock](https://github.com/dblock).
 - [#30](https://github.com/dblock/frontrun-dotnet/pull/30): Save an MSTest run when its last test finishes, not only when the test host exits - [@dblock](https://github.com/dblock).
+- [#31](https://github.com/dblock/frontrun-dotnet/pull/31): Add instructions for installing Frontrun with a coding agent - [@dblock](https://github.com/dblock).
 - Your contribution here.
 
 ## 0.1.0 (2026/12/08)

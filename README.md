@@ -20,7 +20,15 @@ The recording breaks a line, runs only the likely tests, then all the tests, and
 
 ## Installation
 
-Frontrun requires the .NET 10 SDK or newer, Git, and a C# test project that targets .NET 10 or newer. Add the package for the test framework.
+Paste this into your coding agent:
+
+```text
+Install Frontrun in this project: read https://raw.githubusercontent.com/dblock/frontrun-dotnet/master/docs/agents.md and follow it.
+```
+
+To install manually:
+
+You need the .NET 10 SDK or newer, Git, and a C# test project that targets .NET 10 or newer. Add the package for the test framework.
 
 | Framework | Supported versions | Package |
 | --------- | ------------------ | ------- |
@@ -76,6 +84,7 @@ Set `FRONTRUN=0` to turn Frontrun off for a run, or the MSBuild property `Frontr
 
 ## Documentation
 
+- [Installing With an Agent](docs/agents.md): the steps a coding agent follows to add Frontrun to a project.
 - [GitHub Actions](docs/github-actions.md): save and restore the data Frontrun records in CI, and the shallow clone behavior.
 - [Configuration](docs/configuration.md): `frontrun.json`, its keys and defaults, and the environment variables.
 - [Limitations](docs/limitations.md): what Frontrun does not do, and when it runs every test.

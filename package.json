@@ -12,7 +12,7 @@
     "@cspell/dict-en_us": "^4.4.43",
     "@cspell/dict-software-terms": "^5.4.11",
     "@eslint/markdown": "^9.0.0",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-markdown-links": "^0.11.0",
     "eslint-plugin-markdown-links-unlinked": "^0.1.0",
     "eslint-plugin-markdown-preferences": "^0.44.0",

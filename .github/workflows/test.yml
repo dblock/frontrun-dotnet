@@ -36,11 +36,11 @@ jobs:
       DOTNET_ROLL_FORWARD: ${{ matrix.entry.dotnet == '11' && 'Major' || 'Minor' }}
     steps:
       - name: Check Out Source
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set Up .NET
-        uses: actions/setup-dotnet@v6.1.0
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ matrix.entry.dotnet }}.0.x
           cache: true
@@ -48,7 +48,7 @@ jobs:
       - name: Run Tests With Coverage
         run: dotnet test --coverage --coverage-settings coverage.xml --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --results-directory ${{ github.workspace }}/coverage
       - name: Report Coverage
-        uses: coverallsapp/github-action@v2.3.8
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
           file: coverage/coverage.cobertura.xml
           format: cobertura
@@ -61,6 +61,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Finish Coveralls Report
-        uses: coverallsapp/github-action@v2.3.8
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
           parallel-finished: true

@@ -8,6 +8,7 @@
 - [#29](https://github.com/dblock/frontrun-dotnet/pull/29): Separate the code for each supported MSTest version and document the differences between framework versions - [@dblock](https://github.com/dblock).
 - [#30](https://github.com/dblock/frontrun-dotnet/pull/30): Save an MSTest run when its last test finishes, not only when the test host exits - [@dblock](https://github.com/dblock).
 - [#31](https://github.com/dblock/frontrun-dotnet/pull/31): Add instructions for installing Frontrun with a coding agent - [@dblock](https://github.com/dblock).
+- [#33](https://github.com/dblock/frontrun-dotnet/pull/33): Pin GitHub Actions to commit SHAs, and have Dependabot update them, including nuget-package-release, in one pull request - [@dblock](https://github.com/dblock).
 - Your contribution here.
 
 ## 0.1.0 (2026/12/08)

@@ -31,4 +31,4 @@ To try the release steps on your machine without publishing, run `dotnet run --p
 
 ## Recovery
 
-A failed run can be started again. It reuses the packages that NuGet already has and does not publish twice. The run keeps its packages and a Git bundle as the `npr-release-<run>-<attempt>` workflow artifact. See the [nuget-package-release documentation](https://github.com/dblock/nuget-package-release/blob/v0.1.0/docs/github-actions.md) for details. NuGet may take a while to list a version after it accepts it.
+A failed run can be started again. It reuses the packages that NuGet already has and does not publish twice. The run keeps its packages and a Git bundle as the `npr-release-<run>-<attempt>` workflow artifact. See the [nuget-package-release documentation](https://github.com/dblock/nuget-package-release/blob/master/docs/github-actions.md) for details. NuGet may take a while to list a version after it accepts it.

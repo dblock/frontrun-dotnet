@@ -27,7 +27,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Release
-        uses: dblock/nuget-package-release@58b237b1b2dcfde018af54c227d26fad80ae1fa5 # v0.1.0
+        uses: dblock/nuget-package-release@fcc6fe51cd03db8190a17661d25eae5c2eb51504 # v0.3.0
         with:
           version: ${{ inputs.version }}
           nuget-user: ${{ vars.NUGET_USER }}
